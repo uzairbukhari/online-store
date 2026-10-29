@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { assignSingleTenant } from '@/hooks/assignSingleTenant'
+import { isCloudflareWorker } from '@/lib/runtime'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -21,10 +22,15 @@ export const Media: CollectionConfig = {
   upload: {
     // Raster only: SVG can carry scripts and would be served from the store's origin.
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
-    imageSizes: [
-      { name: 'thumbnail', width: 400, height: 500, position: 'centre' },
-      { name: 'card', width: 800, height: 1000, position: 'centre' },
-    ],
-    adminThumbnail: 'thumbnail',
+    // Resized copies need sharp, which Cloudflare Workers cannot run.
+    ...(isCloudflareWorker
+      ? { crop: false, focalPoint: false }
+      : {
+          imageSizes: [
+            { name: 'thumbnail', width: 400, height: 500, position: 'centre' },
+            { name: 'card', width: 800, height: 1000, position: 'centre' },
+          ],
+          adminThumbnail: 'thumbnail',
+        }),
   },
 }

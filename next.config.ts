@@ -8,6 +8,8 @@ const dirname = path.dirname(__filename)
 
 const nextConfig: NextConfig = {
   images: {
+    // Workers cannot run the Next.js image optimizer without the paid Cloudflare Images binding.
+    unoptimized: process.env.CLOUDFLARE_BUILD === 'true',
     localPatterns: [
       {
         pathname: '/api/media/file/**',

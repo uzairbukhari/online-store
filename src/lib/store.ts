@@ -13,8 +13,9 @@ export const getPayloadClient = cache(async () => getPayload({ config }))
 
 // The store for the current request, resolved from the Host header.
 export const getStore = cache(async (): Promise<Tenant | null> => {
-  const payload = await getPayloadClient()
+  // Read the request first so Next.js treats store pages as dynamic before any DB access.
   const host = (await headers()).get('host')
+  const payload = await getPayloadClient()
   return resolveTenantByHost(payload, host)
 })
 

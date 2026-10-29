@@ -7,7 +7,6 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
-import sharp from 'sharp'
 
 import { isSuperAdminUser } from './access/roles'
 import { Categories } from './collections/Categories'
@@ -18,8 +17,24 @@ import { Products } from './collections/Products'
 import { Tenants } from './collections/Tenants'
 import { Users } from './collections/Users'
 import { MEDIA_BUCKET, neonEnv } from './lib/env'
+import { isCloudflareWorker } from './lib/runtime'
 import { mcpTools } from './mcp/tools'
 import type { Config } from './payload-types'
+
+// On Cloudflare the database is reached through Hyperdrive, which pools connections
+// itself, so each pg connection is used once. Elsewhere use Neon's URLs directly.
+const databaseConnection = async () => {
+  if (isCloudflareWorker) {
+    const { getCloudflareContext } = await import('@opennextjs/cloudflare')
+    const { env } = await getCloudflareContext({ async: true })
+    return { connectionString: (env as unknown as { HYPERDRIVE: { connectionString: string } }).HYPERDRIVE.connectionString, maxUses: 1 }
+  }
+  // Pooled URL for app traffic; direct URL for migrations (PgBouncer breaks session state).
+  return {
+    connectionString:
+      process.env.PAYLOAD_MIGRATING === 'true' ? neonEnv.postgres.databaseUrlUnpooled : neonEnv.postgres.databaseUrl,
+  }
+}
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -38,13 +53,7 @@ export default buildConfig({
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
   db: postgresAdapter({
-    pool: {
-      // Pooled URL for app traffic; direct URL for migrations (PgBouncer breaks session state).
-      connectionString:
-        process.env.PAYLOAD_MIGRATING === 'true'
-          ? neonEnv.postgres.databaseUrlUnpooled
-          : neonEnv.postgres.databaseUrl,
-    },
+    pool: await databaseConnection(),
     // Schema changes go through `npm run migrate`, never auto-push.
     push: false,
   }),
@@ -58,7 +67,8 @@ export default buildConfig({
         }),
       }
     : {}),
-  sharp,
+  // sharp is a native module and cannot run on Cloudflare Workers; images are then served unresized.
+  sharp: isCloudflareWorker ? undefined : (await import('sharp')).default,
   plugins: [
     multiTenantPlugin<Config>({
       collections: {
