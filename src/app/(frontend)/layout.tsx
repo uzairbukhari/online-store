@@ -45,6 +45,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
 
   const categories = await getCategories(store.id)
   const logo = mediaOf(store.logo)
+  const wideLogo = Boolean(logo?.url && logo.width && logo.height && logo.width / logo.height > 1.6)
 
   return (
     <html lang={(store.locale ?? 'en').split('-')[0]}>
@@ -67,13 +68,20 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         >
           <CartProvider storeSlug={store.slug}>
             <header className="sticky top-0 z-20 border-b border-line bg-bg/95 backdrop-blur">
-              <div className="container-store flex h-16 items-center justify-between gap-6">
-                <Link href="/" className="flex items-center gap-2 font-heading text-2xl tracking-tight">
-                  {logo?.url ? (
-                    <Image src={logo.url} alt={store.name} width={120} height={40} className="h-8 w-auto" />
-                  ) : (
-                    store.name
+              <div className="container-store flex h-20 items-center justify-between gap-6">
+                <Link href="/" className="flex shrink-0 items-center gap-3 font-heading text-2xl tracking-tight">
+                  {logo?.url && (
+                    <Image
+                      src={logo.url}
+                      alt={wideLogo ? store.name : ''}
+                      width={logo.width ?? 160}
+                      height={logo.height ?? 160}
+                      priority
+                      className={wideLogo ? 'h-12 w-auto max-w-[200px] object-contain' : 'size-12 rounded-store object-contain'}
+                    />
                   )}
+                  {/* A square mark needs the name beside it to read as a brand. */}
+                  {!wideLogo && <span>{store.name}</span>}
                 </Link>
                 <nav className="hidden items-center gap-6 text-sm md:flex">
                   <Link href="/products">Shop all</Link>
@@ -83,7 +91,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
                     </Link>
                   ))}
                 </nav>
-                <div className="flex items-center gap-5">
+                <div className="flex items-center gap-3">
                   <Link href="/products" className="text-sm md:hidden">
                     Shop
                   </Link>

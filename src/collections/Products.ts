@@ -97,6 +97,12 @@ export const Products: CollectionConfig = {
       fields: [
         { name: 'name', type: 'text', required: true },
         { name: 'hex', type: 'text', admin: { description: 'Optional swatch color, e.g. #000000' } },
+        {
+          name: 'image',
+          type: 'upload',
+          relationTo: 'media',
+          admin: { description: 'Optional media ID of a photo in this color. Shown first when the shopper picks it.' },
+        },
       ],
     },
     {

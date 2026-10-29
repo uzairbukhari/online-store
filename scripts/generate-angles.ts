@@ -1,6 +1,9 @@
 // Generates product shots of an outfit from one photo: first a clean cut-out of the
 // outfit, then one mannequin shot per view.
-//   npm run generate:angles -- <photo> <output folder> [--views front,three-quarter,back] [--notes "details"]
+//   npm run generate:angles -- <photo> <output folder> [--views front,three-quarter,back] [--notes "details"] [--subject]
+// With --subject the woman in the photo is shown from each view instead of a mannequin, and no cut-out is made.
+// With --recolor it instead makes one copy of the photo per color, e.g. --recolor "Lilac:#9b7fb0,Green:#b5b56e",
+// saved as <name>-<color>.jpg for the product's per-color photos. Color names must not contain "," or ":".
 //
 // Providers (IMAGE_PROVIDER in .env.local):
 //   cloudflare (default)  Workers AI FLUX.2, free daily allowance. Needs CLOUDFLARE_ACCOUNT_ID and
@@ -11,6 +14,8 @@
 import fs from 'fs'
 import path from 'path'
 import sharp from 'sharp'
+
+import { matchColor } from './match-color'
 
 type Image = { mimeType: string; data: Buffer }
 
@@ -40,6 +45,19 @@ Background: seamless light grey studio backdrop, soft even lighting, gentle floo
 Match the reference exactly: fabric color, texture, embroidery motifs and where they sit, borders, lace, buttons, neckline, sleeve length, slits and trouser style.
 ${notes ? `Outfit details: ${notes}\n` : ''}Where the reference does not show a part (for example the back), continue the same plain fabric and color; only add embroidery where the reference shows it carries on.
 ${view === 'back' ? `${BACK_RULE}\n` : ''}No people, faces, text, logos, props or extra garments.`
+
+// With --subject: the woman already wearing the outfit in the photo turns to each view, instead of a mannequin.
+const subjectPrompt = (view: string, notes: string) => `The reference image shows a woman wearing one outfit.
+Create a professional fashion photo of this SAME woman (same face, hair, skin tone and build) wearing this exact outfit.
+Camera: ${VIEWS[view]}, full body from head to feet in frame, centered, natural relaxed standing pose with arms by her sides.
+Background: the same setting and lighting as the reference photo. Portrait 4:5.
+Match the outfit exactly: fabric color, texture, embroidery motifs and where they sit, borders, lace, buttons, neckline, sleeve length, slits, trouser style and dupatta.
+${notes ? `Outfit details: ${notes}\n` : ''}Where the reference does not show a part (for example the back), continue the same plain fabric and color; only add embroidery where the reference shows it carries on.
+${view === 'back' ? `${BACK_RULE}\n` : ''}Only this one woman. No handbags, props, text, logos or extra garments.`
+
+const recolorPrompt =(color: string, hex: string) => `Recolor the outfit in this photo to ${color}${hex ? ` (${hex})` : ''}.
+Change only the main fabric color of the kurta, trousers and dupatta. Keep the embroidery, thread work, borders and trims in their original colors.
+Keep everything else exactly the same: pose, framing, background, lighting, fabric texture, folds, pattern placement, cut and length.`
 
 const cloudflareToken = () => process.env.CLOUDFLARE_AI_TOKEN || process.env.CLOUDFLARE_API_TOKEN
 
@@ -114,6 +132,9 @@ const option = (name: string) => {
 }
 const views = (option('views') ?? 'front,three-quarter,back').split(',').map((view) => view.trim())
 const notes = option('notes') ?? ''
+const recolor = option('recolor')
+const subjectIndex = args.indexOf('--subject')
+const subject = subjectIndex !== -1 && args.splice(subjectIndex, 1).length > 0
 const [input, outDir] = args
 
 const provider = PROVIDERS[PROVIDER]
@@ -145,8 +166,42 @@ const asJpeg = async (data: Buffer | string): Promise<Image> => ({
   data: await sharp(data).jpeg({ quality: 92 }).toBuffer(),
 })
 const original = await asJpeg(input)
+const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 let failed = 0
+if (recolor) {
+  for (const entry of recolor.split(',')) {
+    const [color, hex = ''] = entry.split(':').map((part) => part.trim())
+    const file = path.join(outDir, `${name}-${slug(color)}.jpg`)
+    try {
+      const generated = await provider.generate(recolorPrompt(color, hex), [original])
+      // The model only follows the color name loosely; shift the garment to the exact swatch.
+      const framed = await sharp(generated).resize(1200, 1500, { fit: 'cover' }).toBuffer()
+      const photo = await sharp(input).resize(1200, 1500, { fit: 'cover' }).toBuffer()
+      await sharp(hex ? await matchColor(framed, hex, photo) : framed).jpeg({ quality: 88, mozjpeg: true }).toFile(file)
+      console.log(`Saved ${file}`)
+    } catch (error) {
+      failed++
+      console.error(`Failed ${color}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+  process.exit(failed ? 1 : 0)
+}
+
+if (subject) {
+  for (const view of views) {
+    const file = path.join(outDir, `${name}-${view}.jpg`)
+    try {
+      await toProductJpeg(await provider.generate(subjectPrompt(view, notes), [original]), file)
+      console.log(`Saved ${file}`)
+    } catch (error) {
+      failed++
+      console.error(`Failed ${view}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+  process.exit(failed ? 1 : 0)
+}
+
 const cutoutFile = path.join(outDir, `${name}-cutout.jpg`)
 let cutout: Image
 try {

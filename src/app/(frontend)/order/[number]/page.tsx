@@ -1,10 +1,13 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
+import { mediaOf } from '@/lib/media'
 import { formatMoney } from '@/lib/money'
 import { getPayloadClient, requireStore } from '@/lib/store'
-import type { Order } from '@/payload-types'
+import type { Order, Product } from '@/payload-types'
+import { PrintButton } from './PrintButton'
 
 export const metadata: Metadata = { title: 'Order confirmed', robots: { index: false } }
 
@@ -22,67 +25,121 @@ export default async function OrderPage({ params, searchParams }: Props) {
       and: [{ orderNumber: { equals: number } }, { accessToken: { equals: t } }, { tenant: { equals: store.id } }],
     },
     limit: 1,
-    depth: 0,
+    // Product -> images, for item thumbnails.
+    depth: 2,
   })
   const order = docs[0] as Order | undefined
   if (!order) notFound()
 
   const money = (amount: number) => formatMoney(amount, order.currency, store.locale ?? undefined)
+  const placed = new Date(order.createdAt).toLocaleDateString(store.locale ?? 'en-US', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+  const firstName = order.customerName.split(' ')[0]
 
   return (
-    <div className="container-store max-w-2xl py-16">
-      <p className="text-sm uppercase tracking-widest text-accent">Thank you</p>
-      <h1 className="mt-2 text-4xl">Order {order.orderNumber} received</h1>
-      <p className="mt-4 text-muted">
-        We will call {order.phone} to confirm your order. Please keep {money(order.total)} ready in cash at
-        delivery.
-      </p>
+    <div className="container-store py-12 md:py-16">
+      <div className="mx-auto max-w-2xl overflow-hidden rounded-store border border-line bg-bg">
+        <div className="px-6 pt-10 pb-6 md:px-10">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Order confirmed</p>
+          <h1 className="mt-2 text-3xl md:text-4xl">Thank you for your order, {firstName}!</h1>
+          <p className="mt-4 text-muted">
+            We have received your order and are getting it ready. Our team will call you on{' '}
+            <strong className="text-fg">{order.phone}</strong> to confirm the details before dispatch.
+          </p>
 
-      <ul className="mt-10 divide-y divide-line border-y border-line text-sm">
-        {(order.items ?? []).map((item) => (
-          <li key={item.id} className="flex justify-between gap-4 py-3">
-            <span>
-              {item.title} × {item.quantity}
-              {(item.size || item.color) && (
-                <span className="block text-muted">{[item.size, item.color].filter(Boolean).join(' / ')}</span>
-              )}
-            </span>
-            <span>{money(item.lineTotal)}</span>
-          </li>
-        ))}
-      </ul>
-
-      <dl className="mt-6 space-y-2 text-sm">
-        <div className="flex justify-between">
-          <dt>Subtotal</dt>
-          <dd>{money(order.subtotal)}</dd>
-        </div>
-        <div className="flex justify-between">
-          <dt>Shipping</dt>
-          <dd>{order.shippingFee ? money(order.shippingFee) : 'Free'}</dd>
-        </div>
-        {order.codFee > 0 && (
-          <div className="flex justify-between">
-            <dt>Cash on delivery fee</dt>
-            <dd>{money(order.codFee)}</dd>
+          <div className="mt-8 flex justify-between gap-4 rounded-store bg-soft px-5 py-4 text-sm">
+            <div>
+              <p className="text-muted">Order number</p>
+              <p className="font-semibold">{order.orderNumber}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-muted">Order date</p>
+              <p className="font-semibold">{placed}</p>
+            </div>
           </div>
-        )}
-        <div className="flex justify-between border-t border-line pt-3 text-base font-semibold">
-          <dt>Pay on delivery</dt>
-          <dd>{money(order.total)}</dd>
+
+          <h2 className="mt-10 text-xl">Order summary</h2>
+          <ul className="mt-2 divide-y divide-line border-b border-line text-sm">
+            {(order.items ?? []).map((item) => {
+              const product = typeof item.product === 'object' ? (item.product as Product) : null
+              const photo = mediaOf(product?.images?.[0])
+              const src = photo?.sizes?.thumbnail?.url || photo?.url
+              return (
+                <li key={item.id} className="flex gap-4 py-4">
+                  <div className="relative h-[75px] w-[60px] shrink-0 overflow-hidden rounded-store bg-soft">
+                    {src && <Image src={src} alt={item.title} fill sizes="60px" className="object-cover" />}
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-medium">{item.title}</p>
+                    {(item.size || item.color) && (
+                      <p className="text-muted">{[item.size, item.color].filter(Boolean).join(' / ')}</p>
+                    )}
+                    <p className="text-muted">
+                      Qty {item.quantity} × {money(item.unitPrice)}
+                    </p>
+                  </div>
+                  <p className="whitespace-nowrap">{money(item.lineTotal)}</p>
+                </li>
+              )
+            })}
+          </ul>
+
+          <dl className="mt-4 space-y-2 text-sm">
+            <div className="flex justify-between text-muted">
+              <dt>Subtotal</dt>
+              <dd className="text-fg">{money(order.subtotal)}</dd>
+            </div>
+            <div className="flex justify-between text-muted">
+              <dt>Shipping</dt>
+              <dd className="text-fg">{order.shippingFee ? money(order.shippingFee) : 'Free'}</dd>
+            </div>
+            {order.codFee > 0 && (
+              <div className="flex justify-between text-muted">
+                <dt>Cash on delivery fee</dt>
+                <dd className="text-fg">{money(order.codFee)}</dd>
+              </div>
+            )}
+            <div className="flex justify-between border-t border-line pt-3 text-base font-bold">
+              <dt>Total</dt>
+              <dd>{money(order.total)}</dd>
+            </div>
+          </dl>
+
+          <div className="mt-6 rounded-store border border-accent px-5 py-4 text-sm">
+            <p className="font-semibold">Cash on delivery</p>
+            <p>
+              Please keep <strong>{money(order.total)}</strong> ready in cash when your parcel arrives.
+            </p>
+          </div>
+
+          <h2 className="mt-10 text-xl">Delivery address</h2>
+          <address className="mt-2 text-sm not-italic leading-6 text-muted">
+            {order.customerName}
+            <br />
+            {order.address}
+            <br />
+            {order.city}, {order.country}
+            <br />
+            {order.phone}
+          </address>
+
+          <div className="mt-10 flex flex-wrap gap-3 print:hidden">
+            <Link href="/products" className="btn">
+              Continue shopping
+            </Link>
+            <PrintButton />
+          </div>
         </div>
-      </dl>
 
-      <div className="mt-8 rounded-store bg-soft p-4 text-sm">
-        <p className="font-medium">Delivering to</p>
-        <p className="text-muted">
-          {order.customerName}, {order.address}, {order.city}, {order.country}
-        </p>
+        <div className="border-t border-line bg-soft px-6 py-5 text-center text-sm text-muted md:px-10">
+          {order.email
+            ? `A copy of this receipt has been sent to ${order.email}.`
+            : 'Save this page or print it to keep your receipt.'}
+        </div>
       </div>
-
-      <Link href="/products" className="btn mt-10">
-        Continue shopping
-      </Link>
     </div>
   )
 }

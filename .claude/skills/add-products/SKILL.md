@@ -52,6 +52,7 @@ npm run generate:angles -- <batch>/<slug>.jpg <batch>/angles --notes "<details>"
 
 - **Provider:** Cloudflare Workers AI (FLUX.2 klein 4B) is the default and free, up to about 25–30 images per day. It uses `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_TOKEN`, or else `CLOUDFLARE_API_TOKEN`. The token needs **Account → Workers AI** permission. A 401 or 403 error means that permission is missing. `IMAGE_PROVIDER=gemini` switches to Gemini, which is paid: its free tier allows zero images.
 - **`--notes` matters most.** Describe the outfit precisely, and start with "Women's outfit." Name every embroidered area and say where it is ("front only", "side slits"). Say which parts are plain, especially trousers ("completely PLAIN trousers with NO embroidery"). The model copies front embroidery onto backs and trousers unless told not to.
+- **Model instead of mannequin:** when the photo shows a woman wearing the outfit, add `--subject`. The same woman is then shown from each view, with no cut-out step. Reject a shot if her face or build changes noticeably, as well as for the reasons below.
 - **Views:** front, three-quarter and back by default. Use `--views front,back` to redo only some views. Each run also remakes the cut-out.
 - **Review every shot.** Build a sheet: `node .claude/skills/add-products/contact-sheet.mjs <batch>/angles/sheet.jpg <original> <front> <three-quarter> <back>`. Read the sheet and compare each shot with the original. Reject a shot if any of these apply:
   - The color has changed.
@@ -62,6 +63,16 @@ npm run generate:angles -- <batch>/<slug>.jpg <batch>/angles --notes "<details>"
 - Retry a rejected view once with sharper notes. If it fails again, drop that view rather than publish a wrong picture.
 - **Image order in `products.json`:** the real photo first, then front, three-quarter and back. Alt text: "<Title> on a mannequin, <view> view".
 - If generation fails (quota or permissions), publish with the cleaned photos and tell the user why the angle shots are missing.
+
+### Photos per color
+
+When a product has more than one color, give each color other than the photographed one its own photo. The store shows it first when the shopper picks that color. Generate them from the cleaned photo:
+
+```
+npm run generate:angles -- <batch>/<slug>.jpg <batch>/colors --recolor "Lilac:#9b7fb0,Green:#b5b56e"
+```
+
+Review them on a contact sheet like the angle shots. Reject a shot if the embroidery or cut changed. In `products.json`, set each color's `image` (`{ "path", "alt" }`); the photographed color can use the real photo.
 
 ## 4. Upload
 

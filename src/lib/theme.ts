@@ -14,7 +14,7 @@ export const FONTS = [
 
 export const FONT_OPTIONS = FONTS.map((font) => ({ label: font, value: font }))
 
-const RADII: Record<string, string> = {
+export const RADII: Record<string, string> = {
   none: '0px',
   sm: '4px',
   md: '10px',

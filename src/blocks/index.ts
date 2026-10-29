@@ -1,23 +1,48 @@
 import type { Block } from 'payload'
 
+const options = (values: string[]) => values.map((value) => ({ label: value[0].toUpperCase() + value.slice(1), value }))
+
 export const HeroBlock: Block = {
   slug: 'hero',
   interfaceName: 'HeroBlock',
   fields: [
+    { name: 'eyebrow', type: 'text', admin: { description: 'Small label above the heading, e.g. "Eid Collection 2026"' } },
     { name: 'heading', type: 'text', required: true },
     { name: 'subheading', type: 'textarea' },
     { name: 'image', type: 'upload', relationTo: 'media' },
     {
       type: 'row',
       fields: [
+        {
+          name: 'layout',
+          type: 'select',
+          defaultValue: 'full',
+          options: [
+            { label: 'Full-width image', value: 'full' },
+            { label: 'Split (text beside image)', value: 'split' },
+          ],
+        },
+        { name: 'height', type: 'select', defaultValue: 'tall', options: options(['medium', 'tall', 'screen']) },
+        {
+          name: 'overlay',
+          type: 'select',
+          defaultValue: 'medium',
+          options: [
+            ...options(['none', 'light', 'medium', 'dark']),
+            { label: 'Fade (dark text, for bright photos)', value: 'fade' },
+          ],
+          admin: { description: 'Keeps text readable over a full-width image' },
+        },
+        { name: 'align', type: 'select', defaultValue: 'left', options: options(['left', 'center']) },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
         { name: 'ctaLabel', type: 'text', defaultValue: 'Shop now' },
         { name: 'ctaHref', type: 'text', defaultValue: '/products' },
-        {
-          name: 'align',
-          type: 'select',
-          defaultValue: 'left',
-          options: ['left', 'center'].map((value) => ({ label: value, value })),
-        },
+        { name: 'secondaryLabel', type: 'text' },
+        { name: 'secondaryHref', type: 'text' },
       ],
     },
   ],
@@ -75,4 +100,94 @@ export const TextBlock: Block = {
   ],
 }
 
-export const pageBlocks: Block[] = [HeroBlock, BannerBlock, CategoryListBlock, ProductGridBlock, TextBlock]
+export const PromoBlock: Block = {
+  slug: 'promo',
+  interfaceName: 'PromoBlock',
+  labels: { singular: 'Promo (image + text)', plural: 'Promos' },
+  fields: [
+    { name: 'image', type: 'upload', relationTo: 'media', required: true },
+    { name: 'eyebrow', type: 'text' },
+    { name: 'heading', type: 'text', required: true },
+    { name: 'body', type: 'textarea' },
+    {
+      type: 'row',
+      fields: [
+        { name: 'ctaLabel', type: 'text', defaultValue: 'Shop now' },
+        { name: 'ctaHref', type: 'text', defaultValue: '/products' },
+        { name: 'imageSide', type: 'select', defaultValue: 'left', options: options(['left', 'right']) },
+        {
+          name: 'tone',
+          type: 'select',
+          defaultValue: 'tint',
+          options: [
+            { label: 'Plain', value: 'plain' },
+            { label: 'Accent tint', value: 'tint' },
+            { label: 'Dark', value: 'dark' },
+          ],
+        },
+      ],
+    },
+  ],
+}
+
+export const FEATURE_ICONS = ['truck', 'cash', 'return', 'star', 'shield', 'sparkle', 'heart', 'chat'] as const
+
+export const FeaturesBlock: Block = {
+  slug: 'features',
+  interfaceName: 'FeaturesBlock',
+  labels: { singular: 'Selling points', plural: 'Selling points' },
+  fields: [
+    { name: 'heading', type: 'text' },
+    {
+      name: 'items',
+      type: 'array',
+      minRows: 1,
+      maxRows: 4,
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            { name: 'icon', type: 'select', defaultValue: 'sparkle', options: options([...FEATURE_ICONS]) },
+            { name: 'title', type: 'text', required: true },
+          ],
+        },
+        { name: 'text', type: 'text' },
+      ],
+    },
+  ],
+}
+
+export const TestimonialsBlock: Block = {
+  slug: 'testimonials',
+  interfaceName: 'TestimonialsBlock',
+  fields: [
+    { name: 'heading', type: 'text', defaultValue: 'Loved by our customers' },
+    {
+      name: 'items',
+      type: 'array',
+      minRows: 1,
+      maxRows: 6,
+      fields: [
+        { name: 'quote', type: 'textarea', required: true },
+        {
+          type: 'row',
+          fields: [
+            { name: 'name', type: 'text', required: true },
+            { name: 'location', type: 'text' },
+          ],
+        },
+      ],
+    },
+  ],
+}
+
+export const pageBlocks: Block[] = [
+  HeroBlock,
+  BannerBlock,
+  FeaturesBlock,
+  CategoryListBlock,
+  ProductGridBlock,
+  PromoBlock,
+  TestimonialsBlock,
+  TextBlock,
+]

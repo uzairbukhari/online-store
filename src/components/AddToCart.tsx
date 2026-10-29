@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 
 import { useCart } from './cart/CartProvider'
+import { useProductColor } from './ProductColor'
 
 type Props = {
   product: {
@@ -14,14 +15,14 @@ type Props = {
     image?: string | null
     stock?: number | null
     sizes: string[]
-    colors: { name: string; hex?: string | null }[]
+    colors: { name: string; hex?: string | null; image?: string | null }[]
   }
 }
 
 export function AddToCart({ product }: Props) {
   const { add } = useCart()
   const [size, setSize] = useState<string | null>(product.sizes.length === 1 ? product.sizes[0] : null)
-  const [color, setColor] = useState<string | null>(product.colors.length === 1 ? product.colors[0].name : null)
+  const { color, setColor } = useProductColor()
   const [quantity, setQuantity] = useState(1)
   const [added, setAdded] = useState(false)
 
@@ -40,7 +41,7 @@ export function AddToCart({ product }: Props) {
       slug: product.slug,
       title: product.title,
       price: product.price,
-      image: product.image,
+      image: product.colors.find((option) => option.name === color)?.image ?? product.image,
       size,
       color,
       quantity,

@@ -13,7 +13,7 @@
 //     "status": "published",                   // optional, default "draft"
 //     "featured": false,                       // optional
 //     "sizes": ["S", "L", "XL"],
-//     "colors": [{ "name": "Black", "hex": "#000000" }],
+//     "colors": [{ "name": "Black", "hex": "#000000", "image": { "path": "lilac-black.jpg", "alt": "..." } }], // image optional
 //     "attributes": [{ "name": "Fabric", "value": "Cotton" }],
 //     "description": "Paragraphs separated by blank lines",
 //     "images": [{ "path": "lilac-front.jpg", "alt": "Lilac suit, front view" }] // relative to the JSON file
@@ -35,7 +35,7 @@ type ProductInput = {
   status?: 'draft' | 'published'
   featured?: boolean
   sizes?: string[]
-  colors?: { name: string; hex?: string }[]
+  colors?: { name: string; hex?: string; image?: { path: string; alt: string } }[]
   attributes?: { name: string; value: string }[]
   description?: string
   images?: { path: string; alt: string }[]
@@ -79,8 +79,7 @@ for (const product of manifest.products) {
     continue
   }
 
-  const imageIds: number[] = []
-  for (const image of product.images ?? []) {
+  const upload = async (image: { path: string; alt: string }) => {
     const filePath = path.resolve(baseDir, image.path)
     const mimetype = MIME_TYPES[path.extname(filePath).toLowerCase()]
     if (!mimetype) throw new Error(`Unsupported image type: ${image.path}`)
@@ -90,7 +89,14 @@ for (const product of manifest.products) {
       data: { alt: image.alt, tenant: tenant.id },
       file: { data, mimetype, name: path.basename(filePath), size: data.byteLength },
     })
-    imageIds.push(media.id)
+    return media.id
+  }
+
+  const imageIds: number[] = []
+  for (const image of product.images ?? []) imageIds.push(await upload(image))
+  const colors = []
+  for (const { image, ...color } of product.colors ?? []) {
+    colors.push({ ...color, image: image ? await upload(image) : undefined })
   }
 
   const doc = await payload.create({
@@ -107,7 +113,7 @@ for (const product of manifest.products) {
       stock: product.stock,
       images: imageIds,
       sizes: product.sizes?.map((value) => ({ value })),
-      colors: product.colors,
+      colors,
       attributes: product.attributes,
     },
   })
