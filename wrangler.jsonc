@@ -11,7 +11,14 @@
   },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "online-store" }],
   // Neon Postgres via Hyperdrive (query caching disabled so stock and orders are never stale).
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "a04b38fd595246dfbf97c6c1eded7445" }],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "a04b38fd595246dfbf97c6c1eded7445",
+      // Only used by local emulation (wrangler/OpenNext tooling); points at the npm run dev:local PGlite database.
+      "localConnectionString": "postgres://postgres:postgres@127.0.0.1:54330/postgres"
+    }
+  ],
   "vars": {
     // Store served on hosts with no matching domain, e.g. online-store.<account>.workers.dev
     "DEFAULT_TENANT_SLUG": "dresses"
