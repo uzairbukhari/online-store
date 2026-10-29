@@ -81,7 +81,20 @@ export default buildConfig({
         media: {},
       },
       userHasAccessToAllTenants: (user) => isSuperAdminUser(user),
-      tenantsArrayField: { includeDefaultField: true },
+      // Only super admins decide which stores a user manages (no self-assignment).
+      tenantsArrayField: {
+        includeDefaultField: true,
+        arrayFieldAccess: {
+          read: () => true,
+          create: ({ req }) => isSuperAdminUser(req.user),
+          update: ({ req }) => isSuperAdminUser(req.user),
+        },
+        tenantFieldAccess: {
+          read: () => true,
+          create: ({ req }) => isSuperAdminUser(req.user),
+          update: ({ req }) => isSuperAdminUser(req.user),
+        },
+      },
     }),
     mcpPlugin({
       userCollection: 'users',
