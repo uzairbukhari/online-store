@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { AddToCart } from '@/components/AddToCart'
+import { ProductGallery } from '@/components/ProductGallery'
 import { formatMoney } from '@/lib/money'
 import { mediaOf } from '@/lib/media'
 import { getProductBySlug, requireStore } from '@/lib/store'
@@ -46,29 +46,15 @@ export default async function ProductPage({ params }: Props) {
       </nav>
 
       <div className="grid gap-10 lg:grid-cols-2">
-        <div className="grid gap-3 sm:grid-cols-2">
-          {images.length ? (
-            images.map((image, index) => (
-              <div
-                key={image!.id}
-                className={`relative aspect-[4/5] overflow-hidden rounded-store bg-soft ${index === 0 ? 'sm:col-span-2' : ''}`}
-              >
-                <Image
-                  src={image!.url!}
-                  alt={image!.alt}
-                  fill
-                  priority={index === 0}
-                  sizes="(min-width: 1024px) 50vw, 100vw"
-                  className="object-cover"
-                />
-              </div>
-            ))
-          ) : (
-            <div className="flex aspect-[4/5] items-center justify-center rounded-store bg-soft font-heading text-2xl text-muted sm:col-span-2">
-              {product.title}
-            </div>
-          )}
-        </div>
+        <ProductGallery
+          title={product.title}
+          images={images.map((image) => ({
+            id: image!.id,
+            url: image!.url!,
+            alt: image!.alt,
+            thumb: image!.sizes?.thumbnail?.url ?? image!.url!,
+          }))}
+        />
 
         <div className="lg:sticky lg:top-24 lg:self-start">
           <h1 className="text-3xl sm:text-4xl">{product.title}</h1>
@@ -110,9 +96,9 @@ export default async function ProductPage({ params }: Props) {
           {product.attributes && product.attributes.length > 0 && (
             <dl className="mt-8 divide-y divide-line border-y border-line text-sm">
               {product.attributes.map((attribute) => (
-                <div key={attribute.id ?? attribute.name} className="flex justify-between py-3">
-                  <dt className="text-muted">{attribute.name}</dt>
-                  <dd>{attribute.value}</dd>
+                <div key={attribute.id ?? attribute.name} className="flex justify-between gap-6 py-3">
+                  <dt className="shrink-0 text-muted">{attribute.name}</dt>
+                  <dd className="text-right">{attribute.value}</dd>
                 </div>
               ))}
             </dl>

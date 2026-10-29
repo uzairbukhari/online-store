@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
+    "add:products": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/add-products.ts",
     "cf:build": "cross-env CLOUDFLARE_BUILD=true opennextjs-cloudflare build",
     "cf:deploy": "npm run cf:build && opennextjs-cloudflare deploy",
     "cf:preview": "npm run cf:build && opennextjs-cloudflare preview",
@@ -15,6 +16,7 @@
     "dev:local": "tsx scripts/dev-local.ts",
     "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=--no-deprecation next dev",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
+    "generate:angles": "tsx --env-file=.env.local scripts/generate-angles.ts",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
     "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint .",
     "migrate": "cross-env NODE_OPTIONS=--no-deprecation PAYLOAD_MIGRATING=true payload migrate",
