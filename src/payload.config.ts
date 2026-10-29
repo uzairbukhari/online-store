@@ -54,6 +54,8 @@ export default buildConfig({
   },
   db: postgresAdapter({
     pool: await databaseConnection(),
+    // Per-operation connections on Workers (see src/lib/workerPg.ts).
+    ...(isCloudflareWorker ? { pg: (await import('./lib/workerPg')).workerPg } : {}),
     // Schema changes go through `npm run migrate`, never auto-push.
     push: false,
   }),
@@ -79,7 +81,20 @@ export default buildConfig({
         media: {},
       },
       userHasAccessToAllTenants: (user) => isSuperAdminUser(user),
-      tenantsArrayField: { includeDefaultField: true },
+      // Only super admins decide which stores a user manages (no self-assignment).
+      tenantsArrayField: {
+        includeDefaultField: true,
+        arrayFieldAccess: {
+          read: () => true,
+          create: ({ req }) => isSuperAdminUser(req.user),
+          update: ({ req }) => isSuperAdminUser(req.user),
+        },
+        tenantFieldAccess: {
+          read: () => true,
+          create: ({ req }) => isSuperAdminUser(req.user),
+          update: ({ req }) => isSuperAdminUser(req.user),
+        },
+      },
     }),
     mcpPlugin({
       userCollection: 'users',

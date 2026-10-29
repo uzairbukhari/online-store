@@ -197,6 +197,18 @@ describe('store', () => {
       ).rejects.toThrow()
     })
 
+    it('cannot add other stores to its own account', async () => {
+      await payload.update({
+        collection: 'users',
+        id: admin.id,
+        data: { tenants: [{ tenant: store.id }, { tenant: otherStore.id }] },
+        overrideAccess: false,
+        user: admin,
+      })
+      const fresh = await payload.findByID({ collection: 'users', id: admin.id, depth: 0 })
+      expect(fresh.tenants?.map((row) => row.tenant)).toEqual([store.id])
+    })
+
     it('cannot change which domains route to its store', async () => {
       await payload.update({
         collection: 'tenants',
