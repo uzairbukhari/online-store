@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "online-store",
+  "account_id": "78c9e0cc85767a65d0ff868ce76c6bba",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "online-store" }],
+  // Neon Postgres via Hyperdrive (query caching disabled so stock and orders are never stale).
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "a04b38fd595246dfbf97c6c1eded7445" }],
+  "vars": {
+    // Store served on hosts with no matching domain, e.g. online-store.<account>.workers.dev
+    "DEFAULT_TENANT_SLUG": "dresses"
+  },
+  "observability": { "enabled": true }
+}

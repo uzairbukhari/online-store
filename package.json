@@ -6,6 +6,11 @@
   "type": "module",
   "scripts": {
     "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
+    "cf:build": "cross-env CLOUDFLARE_BUILD=true opennextjs-cloudflare build",
+    "cf:deploy": "npm run cf:build && opennextjs-cloudflare deploy",
+    "cf:preview": "npm run cf:build && opennextjs-cloudflare preview",
+    "cf:secrets": "node --env-file=.env.local scripts/cf-secrets.mjs",
+    "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
     "dev:local": "tsx scripts/dev-local.ts",
     "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=--no-deprecation next dev",
@@ -25,6 +30,7 @@
   "dependencies": {
     "@neon/config": "^1.9.5",
     "@neon/env": "^1.6.6",
+    "@opennextjs/cloudflare": "^1.20.14",
     "@payloadcms/db-postgres": "3.92.1",
     "@payloadcms/email-resend": "^3.92.1",
     "@payloadcms/next": "3.92.1",
@@ -62,7 +68,8 @@
     "tsx": "4.23.15",
     "typescript": "5.7.3",
     "vite-tsconfig-paths": "6.0.5",
-    "vitest": "4.0.18"
+    "vitest": "4.0.18",
+    "wrangler": "^4.155.0"
   },
   "engines": {
     "node": "^22.23.4 || >=24.22.1"

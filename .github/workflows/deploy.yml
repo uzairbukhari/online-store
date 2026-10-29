@@ -1,0 +1,54 @@
+name: Test and deploy to Cloudflare
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+# Placeholder values: the build and tests never connect to Neon or object storage.
+env:
+  DATABASE_URL: postgres://ci:ci@127.0.0.1:1/ci
+  DATABASE_URL_UNPOOLED: postgres://ci:ci@127.0.0.1:1/ci
+  NEON_BRANCH: ci
+  AWS_ACCESS_KEY_ID: ci
+  AWS_SECRET_ACCESS_KEY: ci
+  AWS_ENDPOINT_URL_S3: https://example.invalid
+  AWS_REGION: us-east-1
+  PAYLOAD_SECRET: ci-build-only
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:int
+      - name: Build Worker bundle
+        run: npm run cf:build
+
+  deploy:
+    needs: test
+    # Production deploys only ever come from main (push or a manual run on main).
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run cf:deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

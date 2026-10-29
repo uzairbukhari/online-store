@@ -11,6 +11,9 @@ import { getCategories, getStore } from '@/lib/store'
 import { googleFontsHref, themeStyle } from '@/lib/theme'
 import './styles.css'
 
+// Every page depends on the request host (which store), so never prerender at build time.
+export const dynamic = 'force-dynamic'
+
 export async function generateMetadata(): Promise<Metadata> {
   const store = await getStore()
   if (!store) return { title: 'Store not found' }
