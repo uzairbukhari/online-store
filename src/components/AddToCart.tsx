@@ -28,6 +28,10 @@ export function AddToCart({ product }: Props) {
   const soldOut = product.stock === 0
   const missing = (product.sizes.length && !size) || (product.colors.length && !color)
   const maxQty = Math.min(20, typeof product.stock === 'number' ? product.stock : 20)
+  const needsColor = product.colors.length > 0 && !color
+  const needsSize = product.sizes.length > 0 && !size
+  const missingLabel =
+    needsColor && needsSize ? 'Select color and size' : needsColor ? 'Select a color' : needsSize ? 'Select a size' : null
 
   const onAdd = () => {
     if (missing || soldOut) return
@@ -72,7 +76,7 @@ export function AddToCart({ product }: Props) {
 
       {product.sizes.length > 0 && (
         <fieldset>
-          <legend className="mb-2 text-sm font-medium">Size</legend>
+          <legend className="mb-2 text-sm font-medium">Size{size ? `: ${size}` : ''}</legend>
           <div className="flex flex-wrap gap-2">
             {product.sizes.map((option) => (
               <button
@@ -90,24 +94,31 @@ export function AddToCart({ product }: Props) {
       )}
 
       <div className="flex gap-3">
-        <label className="sr-only" htmlFor="qty">
-          Quantity
-        </label>
-        <select
-          id="qty"
-          className="input w-24"
-          value={quantity}
-          onChange={(event) => setQuantity(Number(event.target.value))}
-          disabled={soldOut}
-        >
-          {Array.from({ length: Math.max(1, maxQty) }, (_, index) => index + 1).map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </select>
-        <button type="button" className="btn flex-1" onClick={onAdd} disabled={Boolean(missing) || soldOut}>
-          {soldOut ? 'Sold out' : missing ? 'Select options' : 'Add to cart'}
+        <div className="flex shrink-0 items-center rounded-store border border-line" role="group" aria-label="Quantity">
+          <button
+            type="button"
+            onClick={() => setQuantity((value) => Math.max(1, value - 1))}
+            disabled={soldOut || quantity <= 1}
+            aria-label="Decrease quantity"
+            className="h-full px-3 text-lg disabled:opacity-30"
+          >
+            −
+          </button>
+          <span className="w-8 text-center text-sm tabular-nums" aria-live="polite">
+            {quantity}
+          </span>
+          <button
+            type="button"
+            onClick={() => setQuantity((value) => Math.min(maxQty, value + 1))}
+            disabled={soldOut || quantity >= maxQty}
+            aria-label="Increase quantity"
+            className="h-full px-3 text-lg disabled:opacity-30"
+          >
+            +
+          </button>
+        </div>
+        <button type="button" className="btn flex-1 whitespace-nowrap" onClick={onAdd} disabled={Boolean(missing) || soldOut}>
+          {soldOut ? 'Sold out' : missingLabel ?? 'Add to cart'}
         </button>
       </div>
 

@@ -170,6 +170,10 @@ export interface Tenant {
     | null;
   tagline?: string | null;
   logo?: (number | null) | Media;
+  /**
+   * Square image (e.g. 512×512 PNG) shown in the browser tab
+   */
+  icon?: (number | null) | Media;
   primaryColor?: string | null;
   accentColor?: string | null;
   backgroundColor?: string | null;
@@ -209,6 +213,7 @@ export interface Media {
    * Short description of the image for accessibility and SEO
    */
   alt: string;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -569,11 +574,11 @@ export interface PayloadMcpApiKey {
   };
   'payload-mcp-tool'?: {
     /**
-     * Download an image from a public https URL into the store media library. Returns the media ID to attach to a product via its "images" field.
+     * Download a JPEG, PNG, WebP or GIF image from a public https URL into the store media library. Returns the media ID to attach to a product via its "images" field.
      */
     uploadImageFromUrl?: boolean | null;
     /**
-     * Upload a local image file encoded as base64 into the store media library (max 10 MB). Returns the media ID to attach to a product via its "images" field.
+     * Upload a local JPEG, PNG, WebP or GIF image encoded as base64 into the store media library (max 10 MB). Returns the media ID to attach to a product via its "images" field.
      */
     uploadImageBase64?: boolean | null;
   };
@@ -708,6 +713,7 @@ export interface TenantsSelect<T extends boolean = true> {
       };
   tagline?: T;
   logo?: T;
+  icon?: T;
   primaryColor?: T;
   accentColor?: T;
   backgroundColor?: T;
@@ -929,6 +935,7 @@ export interface TextBlockSelect<T extends boolean = true> {
 export interface MediaSelect<T extends boolean = true> {
   tenant?: T;
   alt?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;

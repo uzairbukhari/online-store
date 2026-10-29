@@ -68,6 +68,12 @@ export const Tenants: CollectionConfig = {
     { name: 'tagline', type: 'text' },
     { name: 'logo', type: 'upload', relationTo: 'media' },
     {
+      name: 'icon',
+      type: 'upload',
+      relationTo: 'media',
+      admin: { description: 'Square image (e.g. 512×512 PNG) shown in the browser tab' },
+    },
+    {
       type: 'collapsible',
       label: 'Theme',
       fields: [

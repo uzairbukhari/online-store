@@ -22,6 +22,11 @@ export const Media: CollectionConfig = {
   upload: {
     // Raster only: SVG can carry scripts and would be served from the store's origin.
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+    // Let browsers keep product images for a day, so repeat visits skip the Worker entirely.
+    modifyResponseHeaders: ({ headers }) => {
+      headers.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800')
+      return headers
+    },
     // Resized copies need sharp, which Cloudflare Workers cannot run.
     ...(isCloudflareWorker
       ? { crop: false, focalPoint: false }
