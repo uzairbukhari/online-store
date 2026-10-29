@@ -2,8 +2,9 @@ import { sql } from '@payloadcms/db-postgres/drizzle'
 import crypto from 'crypto'
 import type { Payload } from 'payload'
 
-import type { Order, Product, Tenant } from '@/payload-types'
+import type { Media, Order, Product, Tenant } from '@/payload-types'
 import { formatMoney, roundMoney } from './money'
+import { orderEmailHtml, orderEmailText } from './orderEmail'
 
 export type CartLineInput = {
   productId: number
@@ -73,11 +74,14 @@ export const placeCodOrder = async ({
   tenant,
   lines,
   customer,
+  siteUrl,
 }: {
   payload: Payload
   tenant: Tenant
   lines: CartLineInput[]
   customer: CustomerInput
+  // Public origin of the store, used for links and images in emails.
+  siteUrl?: string
 }): Promise<Order> => {
   if (!tenant.codEnabled) throw new OrderError('Cash on delivery is not available for this store')
   if (!Array.isArray(lines) || lines.length === 0) throw new OrderError('Your cart is empty')
@@ -160,7 +164,7 @@ export const placeCodOrder = async ({
     throw error
   }
 
-  await sendOrderEmails(payload, tenant, order).catch((error) =>
+  await sendOrderEmails(payload, tenant, order, products, siteUrl).catch((error) =>
     payload.logger.error({ err: error, msg: `Order email failed for ${order.orderNumber}` }),
   )
 
@@ -196,7 +200,7 @@ const releaseStock = async (payload: Payload, reserved: [number, number][]) => {
   for (const [id, qty] of reserved) await stockChange(payload, id, qty)
 }
 
-const orderSummaryText =(tenant: Tenant, order: Order) => {
+const orderSummaryText = (tenant: Tenant, order: Order) => {
   const money = (amount: number) => formatMoney(amount, order.currency, tenant.locale ?? undefined)
   const lines = (order.items ?? []).map((item) => {
     const variant = [item.size, item.color].filter(Boolean).join(' / ')
@@ -215,25 +219,59 @@ const orderSummaryText =(tenant: Tenant, order: Order) => {
   ].join('\n')
 }
 
-const sendOrderEmails = async (payload: Payload, tenant: Tenant, order: Order) => {
-  const text = orderSummaryText(tenant, order)
+// Main photo of each ordered product, for the customer email thumbnails.
+const productPhotos = async (payload: Payload, products: Map<number, Product>) => {
+  const firstImage = new Map<number, number>()
+  for (const product of products.values()) {
+    const image = product.images?.[0]
+    const id = typeof image === 'object' ? image?.id : image
+    if (id) firstImage.set(product.id, id)
+  }
+  if (!firstImage.size) return new Map<number, Media>()
+  const { docs } = await payload.find({
+    collection: 'media',
+    where: { id: { in: [...new Set(firstImage.values())] } },
+    limit: firstImage.size,
+    depth: 0,
+  })
+  const media = new Map((docs as Media[]).map((doc) => [doc.id, doc]))
+  return new Map([...firstImage].flatMap(([productId, mediaId]) => (media.has(mediaId) ? [[productId, media.get(mediaId)!]] : [])))
+}
+
+const sendOrderEmails = async (
+  payload: Payload,
+  tenant: Tenant,
+  order: Order,
+  products: Map<number, Product>,
+  siteUrl?: string,
+) => {
   const sends: Promise<unknown>[] = []
+  // Mail goes out under the store's own name; replies reach the store owner.
+  const fromAddress = process.env.EMAIL_FROM
+  const from = fromAddress ? { name: tenant.name, address: fromAddress } : undefined
 
   if (order.email) {
+    const photos = await productPhotos(payload, products).catch(() => undefined)
+    const input = { tenant, order, siteUrl, photos }
     sends.push(
       payload.sendEmail({
+        from,
         to: order.email,
-        subject: `${tenant.name}: order ${order.orderNumber} received`,
-        text: `Thank you for your order. We will call ${order.phone} to confirm delivery.\n\n${text}`,
+        replyTo: tenant.notificationEmail ?? undefined,
+        subject: `Your ${tenant.name} order ${order.orderNumber} is confirmed`,
+        text: orderEmailText(input),
+        html: orderEmailHtml(input),
       }),
     )
   }
   if (tenant.notificationEmail) {
     sends.push(
       payload.sendEmail({
+        from,
         to: tenant.notificationEmail,
+        replyTo: order.email ?? undefined,
         subject: `New COD order ${order.orderNumber} - ${formatMoney(order.total, order.currency)}`,
-        text,
+        text: orderSummaryText(tenant, order),
       }),
     )
   }

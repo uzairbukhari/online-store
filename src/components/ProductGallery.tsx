@@ -1,17 +1,34 @@
 'use client'
 
 import Image from 'next/image'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+
+import { useProductColor } from './ProductColor'
+
+type GalleryImage = { id: number; url: string; alt: string; thumb: string }
 
 type Props = {
   title: string
-  images: { id: number; url: string; alt: string; thumb: string }[]
+  images: GalleryImage[]
+  // Photo per color name; the chosen color's photo goes first.
+  colorImages?: Record<string, GalleryImage>
 }
 
 // Swipeable image carousel (CSS scroll snap) with arrows and thumbnails.
-export function ProductGallery({ title, images }: Props) {
+export function ProductGallery({ title, images: productImages, colorImages = {} }: Props) {
   const track = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
+  const { color } = useProductColor()
+  const colorImage = color ? colorImages[color] : undefined
+  const images = colorImage
+    ? [colorImage, ...productImages.filter((image) => image.id !== colorImage.id)]
+    : productImages
+
+  useEffect(() => {
+    if (!colorImage) return
+    track.current?.scrollTo({ left: 0 })
+    setActive(0)
+  }, [colorImage])
 
   if (!images.length) {
     return (

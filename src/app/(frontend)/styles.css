@@ -26,18 +26,62 @@ h3 {
   font-family: var(--store-font-heading, Georgia, serif);
 }
 
-.btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-store bg-primary px-6 py-3 text-sm font-medium tracking-wide text-bg transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50;
-}
+/* In the components layer so utilities on the same element (w-full, py-2, border-current) win. */
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-store bg-primary px-6 py-3 text-sm font-medium tracking-wide text-bg transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50;
+  }
 
-.btn-outline {
-  @apply inline-flex items-center justify-center gap-2 rounded-store border border-fg/30 px-6 py-3 text-sm font-medium transition hover:border-fg;
-}
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-store border border-fg/30 px-6 py-3 text-sm font-medium transition hover:border-fg;
+  }
 
-.input {
-  @apply w-full rounded-store border border-line bg-bg px-4 py-3 text-sm outline-none focus:border-fg;
+  .input {
+    @apply w-full rounded-store border border-line bg-bg px-4 py-3 text-sm outline-none focus:border-fg;
+  }
 }
 
 .container-store {
   @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
+
+/* Soft wash of the store's accent color, used behind heroes, promos and testimonials. */
+.bg-tint {
+  background:
+    radial-gradient(60% 80% at 100% 0%, color-mix(in srgb, var(--store-accent) 14%, transparent), transparent 70%),
+    radial-gradient(50% 70% at 0% 100%, color-mix(in srgb, var(--store-primary) 8%, transparent), transparent 70%),
+    color-mix(in srgb, var(--store-accent) 4%, var(--store-bg));
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Hero content fades up on load. */
+  .rise {
+    animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .hero-zoom {
+    animation: settle 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  /* Sections fade up as they scroll into view, in browsers with scroll-driven animations. */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
 }

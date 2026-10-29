@@ -4,6 +4,8 @@ import { isLoggedIn, isSuperAdmin, superAdminOnly } from '@/access/roles'
 import { normalizeHost } from '@/lib/tenant'
 import { FONT_OPTIONS } from '@/lib/theme'
 
+const COLOR_FIELD = '/components/admin/ColorField#ColorField'
+
 // One document per store. Everything a store looks like and charges lives here.
 export const Tenants: CollectionConfig = {
   slug: 'tenants',
@@ -77,13 +79,14 @@ export const Tenants: CollectionConfig = {
       type: 'collapsible',
       label: 'Theme',
       fields: [
+        { name: 'themePreview', type: 'ui', admin: { components: { Field: '/components/admin/ThemePreview#ThemePreview' } } },
         {
           type: 'row',
           fields: [
-            { name: 'primaryColor', type: 'text', defaultValue: '#111111' },
-            { name: 'accentColor', type: 'text', defaultValue: '#c0306a' },
-            { name: 'backgroundColor', type: 'text', defaultValue: '#ffffff' },
-            { name: 'textColor', type: 'text', defaultValue: '#1a1a1a' },
+            { name: 'primaryColor', type: 'text', defaultValue: '#111111', admin: { components: { Field: COLOR_FIELD } } },
+            { name: 'accentColor', type: 'text', defaultValue: '#c0306a', admin: { components: { Field: COLOR_FIELD } } },
+            { name: 'backgroundColor', type: 'text', defaultValue: '#ffffff', admin: { components: { Field: COLOR_FIELD } } },
+            { name: 'textColor', type: 'text', defaultValue: '#1a1a1a', admin: { components: { Field: COLOR_FIELD } } },
           ],
         },
         {

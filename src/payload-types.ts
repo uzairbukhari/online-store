@@ -341,6 +341,10 @@ export interface Product {
          * Optional swatch color, e.g. #000000
          */
         hex?: string | null;
+        /**
+         * Optional media ID of a photo in this color. Shown first when the shopper picks it.
+         */
+        image?: (number | null) | Media;
         id?: string | null;
       }[]
     | null;
@@ -424,7 +428,18 @@ export interface Page {
    * "home" is the store home page
    */
   slug?: string | null;
-  layout?: (HeroBlock | BannerBlock | CategoryListBlock | ProductGridBlock | TextBlock)[] | null;
+  layout?:
+    | (
+        | HeroBlock
+        | BannerBlock
+        | FeaturesBlock
+        | CategoryListBlock
+        | ProductGridBlock
+        | PromoBlock
+        | TestimonialsBlock
+        | TextBlock
+      )[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -433,12 +448,24 @@ export interface Page {
  * via the `definition` "HeroBlock".
  */
 export interface HeroBlock {
+  /**
+   * Small label above the heading, e.g. "Eid Collection 2026"
+   */
+  eyebrow?: string | null;
   heading: string;
   subheading?: string | null;
   image?: (number | null) | Media;
+  layout?: ('full' | 'split') | null;
+  height?: ('medium' | 'tall' | 'screen') | null;
+  /**
+   * Keeps text readable over a full-width image
+   */
+  overlay?: ('none' | 'light' | 'medium' | 'dark' | 'fade') | null;
+  align?: ('left' | 'center') | null;
   ctaLabel?: string | null;
   ctaHref?: string | null;
-  align?: ('left' | 'center') | null;
+  secondaryLabel?: string | null;
+  secondaryHref?: string | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'hero';
@@ -454,6 +481,24 @@ export interface BannerBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'banner';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FeaturesBlock".
+ */
+export interface FeaturesBlock {
+  heading?: string | null;
+  items?:
+    | {
+        icon?: ('truck' | 'cash' | 'return' | 'star' | 'shield' | 'sparkle' | 'heart' | 'chat') | null;
+        title: string;
+        text?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'features';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -478,6 +523,41 @@ export interface ProductGridBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'productGrid';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PromoBlock".
+ */
+export interface PromoBlock {
+  image: number | Media;
+  eyebrow?: string | null;
+  heading: string;
+  body?: string | null;
+  ctaLabel?: string | null;
+  ctaHref?: string | null;
+  imageSide?: ('left' | 'right') | null;
+  tone?: ('plain' | 'tint' | 'dark') | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'promo';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TestimonialsBlock".
+ */
+export interface TestimonialsBlock {
+  heading?: string | null;
+  items?:
+    | {
+        quote: string;
+        name: string;
+        location?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'testimonials';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -789,6 +869,7 @@ export interface ProductsSelect<T extends boolean = true> {
     | {
         name?: T;
         hex?: T;
+        image?: T;
         id?: T;
       };
   attributes?:
@@ -864,8 +945,11 @@ export interface PagesSelect<T extends boolean = true> {
     | {
         hero?: T | HeroBlockSelect<T>;
         banner?: T | BannerBlockSelect<T>;
+        features?: T | FeaturesBlockSelect<T>;
         categoryList?: T | CategoryListBlockSelect<T>;
         productGrid?: T | ProductGridBlockSelect<T>;
+        promo?: T | PromoBlockSelect<T>;
+        testimonials?: T | TestimonialsBlockSelect<T>;
         text?: T | TextBlockSelect<T>;
       };
   updatedAt?: T;
@@ -876,12 +960,18 @@ export interface PagesSelect<T extends boolean = true> {
  * via the `definition` "HeroBlock_select".
  */
 export interface HeroBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
   heading?: T;
   subheading?: T;
   image?: T;
+  layout?: T;
+  height?: T;
+  overlay?: T;
+  align?: T;
   ctaLabel?: T;
   ctaHref?: T;
-  align?: T;
+  secondaryLabel?: T;
+  secondaryHref?: T;
   id?: T;
   blockName?: T;
 }
@@ -893,6 +983,23 @@ export interface BannerBlockSelect<T extends boolean = true> {
   text?: T;
   href?: T;
   style?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FeaturesBlock_select".
+ */
+export interface FeaturesBlockSelect<T extends boolean = true> {
+  heading?: T;
+  items?:
+    | T
+    | {
+        icon?: T;
+        title?: T;
+        text?: T;
+        id?: T;
+      };
   id?: T;
   blockName?: T;
 }
@@ -915,6 +1022,39 @@ export interface ProductGridBlockSelect<T extends boolean = true> {
   featuredOnly?: T;
   limit?: T;
   columns?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PromoBlock_select".
+ */
+export interface PromoBlockSelect<T extends boolean = true> {
+  image?: T;
+  eyebrow?: T;
+  heading?: T;
+  body?: T;
+  ctaLabel?: T;
+  ctaHref?: T;
+  imageSide?: T;
+  tone?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TestimonialsBlock_select".
+ */
+export interface TestimonialsBlockSelect<T extends boolean = true> {
+  heading?: T;
+  items?:
+    | T
+    | {
+        quote?: T;
+        name?: T;
+        location?: T;
+        id?: T;
+      };
   id?: T;
   blockName?: T;
 }
