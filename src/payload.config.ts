@@ -54,6 +54,8 @@ export default buildConfig({
   },
   db: postgresAdapter({
     pool: await databaseConnection(),
+    // Per-operation connections on Workers (see src/lib/workerPg.ts).
+    ...(isCloudflareWorker ? { pg: (await import('./lib/workerPg')).workerPg } : {}),
     // Schema changes go through `npm run migrate`, never auto-push.
     push: false,
   }),
