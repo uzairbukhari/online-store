@@ -147,3 +147,18 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+.neon
+!.env.example
+
+# Next.js / Payload
+next-env.d.ts
+/media
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# Local PGlite database (npm run dev:local)
+/.pglite/
