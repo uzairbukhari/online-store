@@ -1,0 +1,242 @@
+import { sql } from '@payloadcms/db-postgres/drizzle'
+import crypto from 'crypto'
+import type { Payload } from 'payload'
+
+import type { Order, Product, Tenant } from '@/payload-types'
+import { formatMoney, roundMoney } from './money'
+
+export type CartLineInput = {
+  productId: number
+  quantity: number
+  size?: string | null
+  color?: string | null
+}
+
+export type CustomerInput = {
+  customerName: string
+  phone: string
+  email?: string | null
+  address: string
+  city: string
+  country: string
+  notes?: string | null
+}
+
+export class OrderError extends Error {}
+
+const MAX_QTY_PER_LINE = 20
+
+const required = (value: unknown, label: string): string => {
+  const text = typeof value === 'string' ? value.trim() : ''
+  if (!text) throw new OrderError(`${label} is required`)
+  if (text.length > 500) throw new OrderError(`${label} is too long`)
+  return text
+}
+
+const optional = (value: unknown): string | undefined => {
+  const text = typeof value === 'string' ? value.trim().slice(0, 1000) : ''
+  return text || undefined
+}
+
+export const validateCustomer = (input: CustomerInput): CustomerInput => {
+  const phone = required(input.phone, 'Phone')
+  if (!/^[+\d][\d\s-]{6,19}$/.test(phone)) throw new OrderError('Phone number looks invalid')
+  const email = optional(input.email)
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new OrderError('Email looks invalid')
+
+  return {
+    customerName: required(input.customerName, 'Name'),
+    phone,
+    email,
+    address: required(input.address, 'Address'),
+    city: required(input.city, 'City'),
+    country: required(input.country, 'Country'),
+    notes: optional(input.notes),
+  }
+}
+
+export const computeFees = (tenant: Tenant, subtotal: number) => {
+  const threshold = tenant.freeShippingThreshold
+  const shippingFee =
+    typeof threshold === 'number' && threshold > 0 && subtotal >= threshold ? 0 : (tenant.shippingFee ?? 0)
+  const codFee = tenant.codFee ?? 0
+  return { shippingFee, codFee, total: roundMoney(subtotal + shippingFee + codFee) }
+}
+
+const newOrderNumber = () =>
+  `${new Date().toISOString().slice(2, 10).replace(/-/g, '')}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`
+
+// Builds a cash-on-delivery order from cart lines. Prices, stock and store
+// ownership come from the database; the client only sends IDs and quantities.
+export const placeCodOrder = async ({
+  payload,
+  tenant,
+  lines,
+  customer,
+}: {
+  payload: Payload
+  tenant: Tenant
+  lines: CartLineInput[]
+  customer: CustomerInput
+}): Promise<Order> => {
+  if (!tenant.codEnabled) throw new OrderError('Cash on delivery is not available for this store')
+  if (!Array.isArray(lines) || lines.length === 0) throw new OrderError('Your cart is empty')
+  if (lines.length > 50) throw new OrderError('Too many items in cart')
+
+  const details = validateCustomer(customer)
+
+  const ids = [...new Set(lines.map((line) => Number(line.productId)))]
+  const { docs } = await payload.find({
+    collection: 'products',
+    where: {
+      and: [{ id: { in: ids } }, { tenant: { equals: tenant.id } }, { status: { equals: 'published' } }],
+    },
+    limit: ids.length,
+    depth: 0,
+  })
+  const products = new Map((docs as Product[]).map((product) => [product.id, product]))
+
+  const requestedQty = new Map<number, number>()
+  const items = lines.map((line) => {
+    const product = products.get(Number(line.productId))
+    if (!product) throw new OrderError('A product in your cart is no longer available')
+
+    const quantity = Math.floor(Number(line.quantity))
+    if (!Number.isFinite(quantity) || quantity < 1 || quantity > MAX_QTY_PER_LINE) {
+      throw new OrderError(`Invalid quantity for ${product.title}`)
+    }
+
+    const sizes = (product.sizes ?? []).map((size) => size.value)
+    const size = line.size ?? undefined
+    if (sizes.length && (!size || !sizes.includes(size))) {
+      throw new OrderError(`Choose a size for ${product.title}`)
+    }
+    const colors = (product.colors ?? []).map((color) => color.name)
+    const color = line.color ?? undefined
+    if (colors.length && (!color || !colors.includes(color))) {
+      throw new OrderError(`Choose a color for ${product.title}`)
+    }
+
+    requestedQty.set(product.id, (requestedQty.get(product.id) ?? 0) + quantity)
+
+    return {
+      product: product.id,
+      title: product.title,
+      size: sizes.length ? size : undefined,
+      color: colors.length ? color : undefined,
+      unitPrice: product.price,
+      quantity,
+      lineTotal: roundMoney(product.price * quantity),
+    }
+  })
+
+  const subtotal = roundMoney(items.reduce((sum, item) => sum + item.lineTotal, 0))
+  const { shippingFee, codFee, total } = computeFees(tenant, subtotal)
+
+  const reserved = await reserveStock(payload, products, requestedQty)
+
+  let order: Order
+  try {
+    order = (await payload.create({
+      collection: 'orders',
+      overrideAccess: true,
+      data: {
+        tenant: tenant.id,
+        orderNumber: newOrderNumber(),
+        accessToken: crypto.randomBytes(16).toString('hex'),
+        status: 'pending',
+        paymentMethod: 'cod',
+        ...details,
+        items,
+        subtotal,
+        shippingFee,
+        codFee,
+        total,
+        currency: tenant.currency,
+      },
+    })) as Order
+  } catch (error) {
+    await releaseStock(payload, reserved)
+    throw error
+  }
+
+  await sendOrderEmails(payload, tenant, order).catch((error) =>
+    payload.logger.error({ err: error, msg: `Order email failed for ${order.orderNumber}` }),
+  )
+
+  return order
+}
+
+const stockChange = async (payload: Payload, id: number, delta: number) => {
+  const db = payload.db.drizzle
+  // Single conditional UPDATE: concurrent orders cannot both take the last unit.
+  const result = (await db.execute(
+    sql`UPDATE products SET stock = stock + ${delta} WHERE id = ${id} AND stock IS NOT NULL AND stock + ${delta} >= 0 RETURNING stock`,
+  )) as { rows?: unknown[] }
+  return (result.rows ?? []).length > 0
+}
+
+// Takes stock for every tracked product, or none of it. Untracked (empty) stock is unlimited.
+const reserveStock = async (payload: Payload, products: Map<number, Product>, quantities: Map<number, number>) => {
+  const reserved: [number, number][] = []
+  for (const [id, qty] of quantities) {
+    const product = products.get(id)!
+    if (typeof product.stock !== 'number') continue
+    if (!(await stockChange(payload, id, -qty))) {
+      await releaseStock(payload, reserved)
+      const { stock } = await payload.findByID({ collection: 'products', id, depth: 0 })
+      throw new OrderError(stock ? `Only ${stock} of ${product.title} left` : `${product.title} is sold out`)
+    }
+    reserved.push([id, qty])
+  }
+  return reserved
+}
+
+const releaseStock = async (payload: Payload, reserved: [number, number][]) => {
+  for (const [id, qty] of reserved) await stockChange(payload, id, qty)
+}
+
+const orderSummaryText =(tenant: Tenant, order: Order) => {
+  const money = (amount: number) => formatMoney(amount, order.currency, tenant.locale ?? undefined)
+  const lines = (order.items ?? []).map((item) => {
+    const variant = [item.size, item.color].filter(Boolean).join(' / ')
+    return `- ${item.title}${variant ? ` (${variant})` : ''} x${item.quantity}: ${money(item.lineTotal)}`
+  })
+  return [
+    `Order ${order.orderNumber}`,
+    ...lines,
+    `Subtotal: ${money(order.subtotal)}`,
+    `Shipping: ${money(order.shippingFee)}`,
+    ...(order.codFee ? [`Cash on delivery fee: ${money(order.codFee)}`] : []),
+    `Total (pay on delivery): ${money(order.total)}`,
+    '',
+    `Deliver to: ${order.customerName}, ${order.address}, ${order.city}, ${order.country}`,
+    `Phone: ${order.phone}`,
+  ].join('\n')
+}
+
+const sendOrderEmails = async (payload: Payload, tenant: Tenant, order: Order) => {
+  const text = orderSummaryText(tenant, order)
+  const sends: Promise<unknown>[] = []
+
+  if (order.email) {
+    sends.push(
+      payload.sendEmail({
+        to: order.email,
+        subject: `${tenant.name}: order ${order.orderNumber} received`,
+        text: `Thank you for your order. We will call ${order.phone} to confirm delivery.\n\n${text}`,
+      }),
+    )
+  }
+  if (tenant.notificationEmail) {
+    sends.push(
+      payload.sendEmail({
+        to: tenant.notificationEmail,
+        subject: `New COD order ${order.orderNumber} - ${formatMoney(order.total, order.currency)}`,
+        text,
+      }),
+    )
+  }
+
+  await Promise.all(sends)
+}

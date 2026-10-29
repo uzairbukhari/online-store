@@ -1,0 +1,43 @@
+@import 'tailwindcss';
+
+/* Per-store values are injected as --store-* on <body> from the tenant theme. */
+@theme inline {
+  --color-primary: var(--store-primary);
+  --color-accent: var(--store-accent);
+  --color-bg: var(--store-bg);
+  --color-fg: var(--store-fg);
+  --color-muted: color-mix(in srgb, var(--store-fg) 60%, var(--store-bg));
+  --color-line: color-mix(in srgb, var(--store-fg) 12%, var(--store-bg));
+  --color-soft: color-mix(in srgb, var(--store-fg) 4%, var(--store-bg));
+  --radius-store: var(--store-radius);
+  --font-heading: var(--store-font-heading);
+  --font-body: var(--store-font-body);
+}
+
+body {
+  background: var(--store-bg, #fff);
+  color: var(--store-fg, #1a1a1a);
+  font-family: var(--store-font-body, system-ui, sans-serif);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--store-font-heading, Georgia, serif);
+}
+
+.btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-store bg-primary px-6 py-3 text-sm font-medium tracking-wide text-bg transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.btn-outline {
+  @apply inline-flex items-center justify-center gap-2 rounded-store border border-fg/30 px-6 py-3 text-sm font-medium transition hover:border-fg;
+}
+
+.input {
+  @apply w-full rounded-store border border-line bg-bg px-4 py-3 text-sm outline-none focus:border-fg;
+}
+
+.container-store {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}

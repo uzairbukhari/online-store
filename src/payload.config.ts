@@ -1,0 +1,128 @@
+import { postgresAdapter } from '@payloadcms/db-postgres'
+import { resendAdapter } from '@payloadcms/email-resend'
+import { mcpPlugin } from '@payloadcms/plugin-mcp'
+import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant'
+import { s3Storage } from '@payloadcms/storage-s3'
+import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import path from 'path'
+import { buildConfig } from 'payload'
+import { fileURLToPath } from 'url'
+
+import { isSuperAdminUser } from './access/roles'
+import { Categories } from './collections/Categories'
+import { Media } from './collections/Media'
+import { Orders } from './collections/Orders'
+import { Pages } from './collections/Pages'
+import { Products } from './collections/Products'
+import { Tenants } from './collections/Tenants'
+import { Users } from './collections/Users'
+import { MEDIA_BUCKET, neonEnv } from './lib/env'
+import { isCloudflareWorker } from './lib/runtime'
+import { mcpTools } from './mcp/tools'
+import type { Config } from './payload-types'
+
+// On Cloudflare the database is reached through Hyperdrive, which pools connections
+// itself, so each pg connection is used once. Elsewhere use Neon's URLs directly.
+const databaseConnection = async () => {
+  if (isCloudflareWorker) {
+    const { getCloudflareContext } = await import('@opennextjs/cloudflare')
+    const { env } = await getCloudflareContext({ async: true })
+    return { connectionString: (env as unknown as { HYPERDRIVE: { connectionString: string } }).HYPERDRIVE.connectionString, maxUses: 1 }
+  }
+  // Pooled URL for app traffic; direct URL for migrations (PgBouncer breaks session state).
+  return {
+    connectionString:
+      process.env.PAYLOAD_MIGRATING === 'true' ? neonEnv.postgres.databaseUrlUnpooled : neonEnv.postgres.databaseUrl,
+  }
+}
+
+const filename = fileURLToPath(import.meta.url)
+const dirname = path.dirname(filename)
+
+export default buildConfig({
+  admin: {
+    user: Users.slug,
+    importMap: {
+      baseDir: path.resolve(dirname),
+    },
+  },
+  collections: [Tenants, Users, Products, Categories, Orders, Pages, Media],
+  editor: lexicalEditor(),
+  secret: process.env.PAYLOAD_SECRET || '',
+  typescript: {
+    outputFile: path.resolve(dirname, 'payload-types.ts'),
+  },
+  db: postgresAdapter({
+    pool: await databaseConnection(),
+    // Schema changes go through `npm run migrate`, never auto-push.
+    push: false,
+  }),
+  // Without Resend credentials, emails are logged to the console.
+  ...(process.env.RESEND_API_KEY && process.env.EMAIL_FROM
+    ? {
+        email: resendAdapter({
+          apiKey: process.env.RESEND_API_KEY,
+          defaultFromAddress: process.env.EMAIL_FROM,
+          defaultFromName: process.env.EMAIL_FROM_NAME || 'Online Store',
+        }),
+      }
+    : {}),
+  // sharp is a native module and cannot run on Cloudflare Workers; images are then served unresized.
+  sharp: isCloudflareWorker ? undefined : (await import('sharp')).default,
+  plugins: [
+    multiTenantPlugin<Config>({
+      collections: {
+        products: {},
+        categories: {},
+        orders: {},
+        pages: {},
+        media: {},
+      },
+      userHasAccessToAllTenants: (user) => isSuperAdminUser(user),
+      tenantsArrayField: { includeDefaultField: true },
+    }),
+    mcpPlugin({
+      userCollection: 'users',
+      collections: {
+        products: {
+          description:
+            'Store products. Create with status "draft" unless told to publish. Upload images first with uploadImageFromUrl or uploadImageBase64 and pass the returned media IDs in "images".',
+          enabled: { find: true, create: true, update: true, delete: true },
+        },
+        categories: {
+          description: 'Product categories of the store. Find existing ones before creating new ones.',
+          enabled: { find: true, create: true, update: true },
+        },
+        media: {
+          description: 'Uploaded product images. Use the upload tools to add new images.',
+          enabled: { find: true, update: true, delete: true },
+        },
+        orders: {
+          description: 'Cash on delivery orders. Update "status" as orders are confirmed, shipped or delivered.',
+          enabled: { find: true, update: true },
+        },
+        tenants: {
+          description: 'Store settings such as currency, fees and theme.',
+          enabled: { find: true },
+        },
+      },
+      mcp: { tools: mcpTools },
+    }),
+    s3Storage({
+      // LOCAL_MEDIA=true keeps uploads on disk for local dev (no Neon storage traffic).
+      enabled: process.env.LOCAL_MEDIA !== 'true',
+      collections: { media: true },
+      bucket: MEDIA_BUCKET,
+      config: {
+        credentials: {
+          accessKeyId: neonEnv.storage.accessKeyId,
+          secretAccessKey: neonEnv.storage.secretAccessKey,
+        },
+        endpoint: neonEnv.storage.endpoint,
+        region: neonEnv.storage.region,
+        // Neon Object Storage requires path-style addressing.
+        forcePathStyle: true,
+      },
+    }),
+  ],
+})
