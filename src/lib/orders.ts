@@ -1,3 +1,4 @@
+import { sql } from '@payloadcms/db-postgres/drizzle'
 import crypto from 'crypto'
 import type { Payload } from 'payload'
 
@@ -129,49 +130,34 @@ export const placeCodOrder = async ({
     }
   })
 
-  for (const [id, qty] of requestedQty) {
-    const product = products.get(id)!
-    if (typeof product.stock === 'number' && product.stock < qty) {
-      throw new OrderError(
-        product.stock === 0
-          ? `${product.title} is sold out`
-          : `Only ${product.stock} of ${product.title} left`,
-      )
-    }
-  }
-
   const subtotal = roundMoney(items.reduce((sum, item) => sum + item.lineTotal, 0))
   const { shippingFee, codFee, total } = computeFees(tenant, subtotal)
 
-  const order = (await payload.create({
-    collection: 'orders',
-    overrideAccess: true,
-    data: {
-      tenant: tenant.id,
-      orderNumber: newOrderNumber(),
-      accessToken: crypto.randomBytes(16).toString('hex'),
-      status: 'pending',
-      paymentMethod: 'cod',
-      ...details,
-      items,
-      subtotal,
-      shippingFee,
-      codFee,
-      total,
-      currency: tenant.currency,
-    },
-  })) as Order
+  const reserved = await reserveStock(payload, products, requestedQty)
 
-  for (const [id, qty] of requestedQty) {
-    const product = products.get(id)!
-    if (typeof product.stock === 'number') {
-      await payload.update({
-        collection: 'products',
-        id,
-        data: { stock: Math.max(0, product.stock - qty) },
-        overrideAccess: true,
-      })
-    }
+  let order: Order
+  try {
+    order = (await payload.create({
+      collection: 'orders',
+      overrideAccess: true,
+      data: {
+        tenant: tenant.id,
+        orderNumber: newOrderNumber(),
+        accessToken: crypto.randomBytes(16).toString('hex'),
+        status: 'pending',
+        paymentMethod: 'cod',
+        ...details,
+        items,
+        subtotal,
+        shippingFee,
+        codFee,
+        total,
+        currency: tenant.currency,
+      },
+    })) as Order
+  } catch (error) {
+    await releaseStock(payload, reserved)
+    throw error
   }
 
   await sendOrderEmails(payload, tenant, order).catch((error) =>
@@ -181,7 +167,36 @@ export const placeCodOrder = async ({
   return order
 }
 
-const orderSummaryText = (tenant: Tenant, order: Order) => {
+const stockChange = async (payload: Payload, id: number, delta: number) => {
+  const db = payload.db.drizzle
+  // Single conditional UPDATE: concurrent orders cannot both take the last unit.
+  const result = (await db.execute(
+    sql`UPDATE products SET stock = stock + ${delta} WHERE id = ${id} AND stock IS NOT NULL AND stock + ${delta} >= 0 RETURNING stock`,
+  )) as { rows?: unknown[] }
+  return (result.rows ?? []).length > 0
+}
+
+// Takes stock for every tracked product, or none of it. Untracked (empty) stock is unlimited.
+const reserveStock = async (payload: Payload, products: Map<number, Product>, quantities: Map<number, number>) => {
+  const reserved: [number, number][] = []
+  for (const [id, qty] of quantities) {
+    const product = products.get(id)!
+    if (typeof product.stock !== 'number') continue
+    if (!(await stockChange(payload, id, -qty))) {
+      await releaseStock(payload, reserved)
+      const { stock } = await payload.findByID({ collection: 'products', id, depth: 0 })
+      throw new OrderError(stock ? `Only ${stock} of ${product.title} left` : `${product.title} is sold out`)
+    }
+    reserved.push([id, qty])
+  }
+  return reserved
+}
+
+const releaseStock = async (payload: Payload, reserved: [number, number][]) => {
+  for (const [id, qty] of reserved) await stockChange(payload, id, qty)
+}
+
+const orderSummaryText =(tenant: Tenant, order: Order) => {
   const money = (amount: number) => formatMoney(amount, order.currency, tenant.locale ?? undefined)
   const lines = (order.items ?? []).map((item) => {
     const variant = [item.size, item.color].filter(Boolean).join(' / ')

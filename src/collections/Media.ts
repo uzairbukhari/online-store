@@ -19,7 +19,8 @@ export const Media: CollectionConfig = {
     },
   ],
   upload: {
-    mimeTypes: ['image/*'],
+    // Raster only: SVG can carry scripts and would be served from the store's origin.
+    mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
     imageSizes: [
       { name: 'thumbnail', width: 400, height: 500, position: 'centre' },
       { name: 'card', width: 800, height: 1000, position: 'centre' },

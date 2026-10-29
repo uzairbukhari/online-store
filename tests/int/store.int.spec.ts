@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 
 import { OrderError, placeCodOrder, type CustomerInput } from '@/lib/orders'
 import { resolveTenantByHost } from '@/lib/tenant'
-import { assertPublicHttpsUrl, mcpTools } from '@/mcp/tools'
+import { assertPublicHttpsUrl, downloadImage, isPrivateAddress, mcpTools, publicOnlyLookup, sniffImageType } from '@/mcp/tools'
 import type { Product, Tenant, User } from '@/payload-types'
 import { getTestPayload, unique } from './helpers'
 
@@ -114,6 +114,15 @@ describe('store', () => {
       ).rejects.toThrow('Only 1 of Silk Dress left')
     })
 
+    it('sells the last unit to only one of two simultaneous orders', async () => {
+      const last = await createProduct(store, { stock: 1 })
+      const attempt = () => placeCodOrder({ payload, tenant: store, customer, lines: [{ productId: last.id, quantity: 1 }] })
+      const results = await Promise.allSettled([attempt(), attempt()])
+      expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1)
+      expect(results.find((result) => result.status === 'rejected')).toMatchObject({ reason: expect.objectContaining({ message: expect.stringMatching(/sold out/) }) })
+      expect((await payload.findByID({ collection: 'products', id: last.id })).stock).toBe(0)
+    })
+
     it('rejects drafts and products from another store', async () => {
       for (const product of [draft, foreign]) {
         await expect(
@@ -207,7 +216,7 @@ describe('store', () => {
       const tool = mcpTools.find((candidate) => candidate.name === 'uploadImageBase64')!
       const req = await createLocalReq({ user: admin }, payload)
       const result = await tool.handler(
-        { base64: png, mimetype: 'image/png', filename: 'pixel.png', alt: 'Test pixel' },
+        { base64: png, filename: 'pixel.png', alt: 'Test pixel' },
         req,
         undefined,
       )
@@ -221,11 +230,34 @@ describe('store', () => {
     })
   })
 
-  describe('assertPublicHttpsUrl', () => {
-    it('rejects http and private hosts', async () => {
-      await expect(assertPublicHttpsUrl('http://example.com/a.jpg')).rejects.toThrow('https')
-      await expect(assertPublicHttpsUrl('https://localhost/a.jpg')).rejects.toThrow('public host')
-      await expect(assertPublicHttpsUrl('https://127.0.0.1/a.jpg')).rejects.toThrow('public host')
+  describe('image upload safety', () => {
+    it('rejects http, credentials and private hosts', () => {
+      expect(() => assertPublicHttpsUrl('http://example.com/a.jpg')).toThrow('https')
+      expect(() => assertPublicHttpsUrl('https://user:pw@example.com/a.jpg')).toThrow('credentials')
+      expect(() => assertPublicHttpsUrl('https://localhost/a.jpg')).toThrow('public host')
+      expect(() => assertPublicHttpsUrl('https://127.0.0.1/a.jpg')).toThrow('public host')
+      expect(() => assertPublicHttpsUrl('https://[::1]/a.jpg')).toThrow('public host')
+    })
+
+    it('classifies private and public addresses', () => {
+      for (const address of ['10.0.0.1', '169.254.169.254', '192.168.1.1', '100.64.0.1', '0.0.0.0', '224.0.0.1', '::1', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1', '64:ff9b::a00:1']) {
+        expect(isPrivateAddress(address), address).toBe(true)
+      }
+      for (const address of ['8.8.8.8', '1.1.1.1', '2606:4700:4700::1111']) {
+        expect(isPrivateAddress(address), address).toBe(false)
+      }
+    })
+
+    it('accepts raster images by their bytes and rejects SVG', () => {
+      expect(sniffImageType(Buffer.from([0xff, 0xd8, 0xff, 0xe0]))).toBe('image/jpeg')
+      expect(sniffImageType(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'))).toBeNull()
+    })
+
+    it('does not download from a private address', async () => {
+      await expect(downloadImage('https://127.0.0.1/a.jpg')).rejects.toThrow('public host')
+      // Hostnames are checked again at connect time, after DNS resolution.
+      const error = await new Promise((resolve) => publicOnlyLookup('localhost', {}, (err) => resolve(err)))
+      expect(String(error)).toMatch('public host')
     })
   })
 })
