@@ -30,26 +30,23 @@ const ipv4Blocked = (address: string): boolean => {
   )
 }
 
+const publicIPv6 = new net.BlockList()
+publicIPv6.addSubnet('2000::', 3, 'ipv6')
+
+const blockedIPv6 = new net.BlockList()
+blockedIPv6.addSubnet('2001::', 32, 'ipv6') // Teredo
+blockedIPv6.addSubnet('2001:db8::', 32, 'ipv6') // documentation
+blockedIPv6.addSubnet('2001:10::', 28, 'ipv6') // ORCHID
+blockedIPv6.addSubnet('2002::', 16, 'ipv6') // 6to4 can wrap private IPv4
+
 // True for anything that is not a public unicast address.
 export const isPrivateAddress = (address: string): boolean => {
   if (net.isIPv4(address)) return ipv4Blocked(address)
   if (!net.isIPv6(address)) return true
 
-  const lower = address.toLowerCase()
-  const mapped = lower.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/)
-  if (mapped) return ipv4Blocked(mapped[1])
-
-  return (
-    lower === '::' ||
-    lower === '::1' ||
-    /^f[cd]/.test(lower) || // unique local
-    /^fe[89ab]/.test(lower) || // link local
-    lower.startsWith('ff') || // multicast
-    lower.startsWith('::ffff:') ||
-    lower.startsWith('64:ff9b:') || // NAT64
-    lower.startsWith('2001:db8:') ||
-    lower.startsWith('2002:') // 6to4 can wrap private IPv4
-  )
+  // Allowlist: only global unicast (2000::/3), minus ranges that tunnel or document.
+  // IPv4-mapped, IPv4-compatible and NAT64 forms fall outside it and are refused.
+  return !publicIPv6.check(address, 'ipv6') || blockedIPv6.check(address, 'ipv6')
 }
 
 export const assertPublicHttpsUrl = (raw: string): URL => {
@@ -85,6 +82,7 @@ export const publicOnlyLookup: net.LookupFunction = (hostname, options, callback
 export const downloadImage = async (raw: string): Promise<Buffer> => {
   const url = assertPublicHttpsUrl(raw)
   return new Promise((resolve, reject) => {
+    // Idle timeout per socket plus a hard limit on the whole download.
     const request = https.get(url, { lookup: publicOnlyLookup, timeout: DOWNLOAD_TIMEOUT_MS }, (response) => {
       if (response.statusCode !== 200) {
         response.resume()
@@ -107,6 +105,8 @@ export const downloadImage = async (raw: string): Promise<Buffer> => {
       response.on('end', () => resolve(Buffer.concat(chunks)))
       response.on('error', reject)
     })
+    const timer = setTimeout(() => request.destroy(new Error('Download timed out')), DOWNLOAD_TIMEOUT_MS)
+    request.on('close', () => clearTimeout(timer))
     request.on('timeout', () => request.destroy(new Error('Download timed out')))
     request.on('error', reject)
   })
