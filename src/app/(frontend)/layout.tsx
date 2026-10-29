@@ -17,9 +17,11 @@ export const dynamic = 'force-dynamic'
 export async function generateMetadata(): Promise<Metadata> {
   const store = await getStore()
   if (!store) return { title: 'Store not found' }
+  const icon = mediaOf(store.icon)?.url
   return {
     title: { default: store.name, template: `%s | ${store.name}` },
     description: store.tagline ?? undefined,
+    icons: icon ? { icon, apple: icon } : undefined,
   }
 }
 
