@@ -1,6 +1,9 @@
-import type { CollectionConfig } from 'payload'
+import { Forbidden, type CollectionConfig } from 'payload'
 
 import { isSuperAdmin } from '@/access/roles'
+import { isCloudflareWorker } from '@/lib/runtime'
+
+const PASSWORD_OPERATIONS = new Set(['create', 'login', 'forgotPassword', 'resetPassword', 'update'])
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -9,6 +12,15 @@ export const Users: CollectionConfig = {
   },
   auth: true,
   hooks: {
+    beforeOperation: [
+      // Password hashing cannot run on Cloudflare Workers, so accounts are created and used only
+      // from the admin panel on your own machine. This also stops anyone signing up on the live site.
+      ({ operation }) => {
+        if (isCloudflareWorker && PASSWORD_OPERATIONS.has(operation)) {
+          throw new Forbidden()
+        }
+      },
+    ],
     beforeChange: [
       // The very first account becomes the super admin.
       async ({ data, operation, req }) => {

@@ -5,6 +5,15 @@ import pg from 'pg'
 // This Pool opens a throwaway pool per operation and closes it afterwards. That is cheap
 // because Hyperdrive does the real connection pooling.
 // See https://github.com/payloadcms/payload/issues/17335
+// Cloudflare closes sockets when the request ends; pg then emits 'error' on idle clients.
+// Those connections are already done with, so the error is expected and ignored.
+const throwawayPool = (config: pg.PoolConfig) => {
+  const pool = new pg.Pool(config)
+  pool.on('error', () => {})
+  pool.on('connect', (client) => client.on('error', () => {}))
+  return pool
+}
+
 class PerOperationPool extends pg.Pool {
   private readonly poolConfig: pg.PoolConfig
   private probed = false
@@ -15,7 +24,7 @@ class PerOperationPool extends pg.Pool {
   }
 
   override async connect(): Promise<pg.PoolClient> {
-    const pool = new pg.Pool(this.poolConfig)
+    const pool = throwawayPool(this.poolConfig)
     const client = await pool.connect()
 
     // Payload's first connect() is a connectivity probe that never releases its client.
@@ -39,7 +48,7 @@ class PerOperationPool extends pg.Pool {
 
   // @ts-expect-error pg.Pool overloads query(); drizzle only uses the promise form
   override async query(...args: Parameters<pg.Pool['query']>) {
-    const pool = new pg.Pool(this.poolConfig)
+    const pool = throwawayPool(this.poolConfig)
     try {
       return await pool.query(...args)
     } finally {
