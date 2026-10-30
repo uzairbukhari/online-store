@@ -37,6 +37,7 @@
     "@opennextjs/cloudflare": "^1.20.14",
     "@payloadcms/db-postgres": "3.92.1",
     "@payloadcms/email-resend": "^3.92.1",
+    "@payloadcms/live-preview-react": "3.92.1",
     "@payloadcms/next": "3.92.1",
     "@payloadcms/plugin-mcp": "^3.92.1",
     "@payloadcms/plugin-multi-tenant": "^3.92.1",

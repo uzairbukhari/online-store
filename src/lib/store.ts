@@ -1,21 +1,36 @@
 import 'server-only'
 
-import { headers } from 'next/headers'
+import { cookies, draftMode, headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { cache } from 'react'
 
 import config from '@payload-config'
 import type { Category, Product, Tenant } from '@/payload-types'
-import { resolveTenantByHost } from './tenant'
+import { canEditStore, resolveTenantByHost } from './tenant'
 
 export const getPayloadClient = cache(async () => getPayload({ config }))
 
+export const PREVIEW_STORE_COOKIE = 'preview-store'
+
+// Draft mode is only switched on by /next/preview after it checks the admin session.
+export const isPreview = cache(async () => (await draftMode()).isEnabled)
+
 // The store for the current request, resolved from the Host header.
+// In admin live preview, the store being edited is used instead.
 export const getStore = cache(async (): Promise<Tenant | null> => {
   // Read the request first so Next.js treats store pages as dynamic before any DB access.
   const host = (await headers()).get('host')
   const payload = await getPayloadClient()
+  if (await isPreview()) {
+    const slug = (await cookies()).get(PREVIEW_STORE_COOKIE)?.value
+    if (slug) {
+      const { docs } = await payload.find({ collection: 'tenants', where: { slug: { equals: slug } }, limit: 1, depth: 1 })
+      // Re-check the session on every preview request, so an editor cannot swap the cookie to another store.
+      const { user } = await payload.auth({ headers: await headers() })
+      if (docs[0] && canEditStore(user, docs[0].id)) return docs[0]
+    }
+  }
   return resolveTenantByHost(payload, host)
 })
 
@@ -88,12 +103,23 @@ export const getProductBySlug = async (tenantId: number, slug: string): Promise<
 
 export const getPage = async (tenantId: number, slug: string) => {
   const payload = await getPayloadClient()
-  const { docs } = await payload.find({
-    collection: 'pages',
-    where: { and: [{ tenant: { equals: tenantId } }, { slug: { equals: slug } }] },
-    limit: 1,
-    depth: 2,
-  })
-  return docs[0] ?? null
+  const find = async (draft: boolean) => {
+    const { docs } = await payload.find({
+      collection: 'pages',
+      where: {
+        and: [
+          { tenant: { equals: tenantId } },
+          { slug: { equals: slug } },
+          ...(draft ? [] : [{ _status: { equals: 'published' } }]),
+        ],
+      },
+      draft,
+      limit: 1,
+      depth: 2,
+    })
+    return docs[0] ?? null
+  }
+  // In preview, show the latest draft. Pages created before drafts existed have no versions yet.
+  return ((await isPreview()) && (await find(true))) || find(false)
 }
 

@@ -1,5 +1,7 @@
-import { ThemePreview as ThemePreview_11fde4a4c7615e11dd7b90d24f5274da } from '../../../components/admin/ThemePreview'
+import { ThemeStudio as ThemeStudio_f2dbf7a25573883a260d03ad61502f80 } from '../../../components/admin/ThemeStudio'
 import { ColorField as ColorField_f18d715b9f5ea63091d1361f9c46fa22 } from '../../../components/admin/ColorField'
+import { FontField as FontField_8437cec923735e02d50bb270f2d91060 } from '../../../components/admin/FontField'
+import { ChoiceField as ChoiceField_051274f65577fc851d0f04baffb5cc50 } from '../../../components/admin/ChoiceField'
 import { WatchTenantCollection as WatchTenantCollection_1d0591e3cf4f332c83a86da13a0de59a } from '@payloadcms/plugin-multi-tenant/client'
 import { TenantField as TenantField_1d0591e3cf4f332c83a86da13a0de59a } from '@payloadcms/plugin-multi-tenant/client'
 import { AssignTenantFieldTrigger as AssignTenantFieldTrigger_1d0591e3cf4f332c83a86da13a0de59a } from '@payloadcms/plugin-multi-tenant/client'
@@ -10,8 +12,10 @@ import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc056
 
 /** @type import('payload').ImportMap */
 export const importMap = {
-  "/components/admin/ThemePreview#ThemePreview": ThemePreview_11fde4a4c7615e11dd7b90d24f5274da,
+  "/components/admin/ThemeStudio#ThemeStudio": ThemeStudio_f2dbf7a25573883a260d03ad61502f80,
   "/components/admin/ColorField#ColorField": ColorField_f18d715b9f5ea63091d1361f9c46fa22,
+  "/components/admin/FontField#FontField": FontField_8437cec923735e02d50bb270f2d91060,
+  "/components/admin/ChoiceField#ChoiceField": ChoiceField_051274f65577fc851d0f04baffb5cc50,
   "@payloadcms/plugin-multi-tenant/client#WatchTenantCollection": WatchTenantCollection_1d0591e3cf4f332c83a86da13a0de59a,
   "@payloadcms/plugin-multi-tenant/client#TenantField": TenantField_1d0591e3cf4f332c83a86da13a0de59a,
   "@payloadcms/plugin-multi-tenant/client#AssignTenantFieldTrigger": AssignTenantFieldTrigger_1d0591e3cf4f332c83a86da13a0de59a,

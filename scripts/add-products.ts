@@ -20,6 +20,8 @@
 //   }]
 // }
 // Safe to re-run: products whose title already exists in the store are skipped.
+// With UPDATE_IMAGES=1 (or --update-images), an existing product's images are replaced by the file's images instead;
+// nothing else about it changes.
 import fs from 'fs'
 import path from 'path'
 import { getPayload, type Where } from 'payload'
@@ -58,6 +60,8 @@ if (!file) {
 
 const manifest = JSON.parse(fs.readFileSync(file, 'utf8')) as { store: string; products: ProductInput[] }
 const baseDir = path.dirname(path.resolve(file))
+// `payload run` drops unknown flags, so UPDATE_IMAGES=1 works too.
+const updateImages = process.argv.includes('--update-images') || process.env.UPDATE_IMAGES === '1'
 
 const payload = await getPayload({ config })
 
@@ -74,7 +78,7 @@ const categoryId = async (title: string) => {
 
 for (const product of manifest.products) {
   const existing = await payload.find({ collection: 'products', where: scoped(product.title), limit: 1 })
-  if (existing.docs.length) {
+  if (existing.docs.length && !updateImages) {
     payload.logger.info(`Skipped "${product.title}" (already exists, ID ${existing.docs[0].id})`)
     continue
   }
@@ -94,6 +98,14 @@ for (const product of manifest.products) {
 
   const imageIds: number[] = []
   for (const image of product.images ?? []) imageIds.push(await upload(image))
+
+  if (existing.docs.length) {
+    const { id } = existing.docs[0]
+    await payload.update({ collection: 'products', id, data: { images: imageIds } })
+    payload.logger.info(`Replaced images of "${product.title}" (ID ${id}, ${imageIds.length} images)`)
+    continue
+  }
+
   const colors = []
   for (const { image, ...color } of product.colors ?? []) {
     colors.push({ ...color, image: image ? await upload(image) : undefined })

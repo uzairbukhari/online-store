@@ -82,7 +82,7 @@ Write `<batch>/products.json` using the format in the header comment of [scripts
 npm run add:products -- <batch>/products.json
 ```
 
-This writes to the live store (production database and bucket from `.env.local`). Re-running is safe: titles that already exist are skipped. To change an existing product, use the admin panel or ask before you update it in the database.
+This writes to the live store (production database and bucket from `.env.local`). Re-running is safe: titles that already exist are skipped. To replace an existing product's images, run it with `UPDATE_IMAGES=1` and a file listing that product's title, price and new images; nothing else about the product changes. For any other change to an existing product, use the admin panel or ask before you update it in the database.
 
 ## 5. Verify and report
 

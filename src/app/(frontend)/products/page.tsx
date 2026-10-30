@@ -41,14 +41,16 @@ export default async function ProductsPage({ searchParams }: Props) {
 
   return (
     <div className="container-store py-10">
-      <h1 className="text-4xl">{active?.title ?? (search ? `Results for “${search}”` : 'Shop all')}</h1>
+      <p className="eyebrow mb-3">{result.totalDocs} {result.totalDocs === 1 ? 'piece' : 'pieces'}</p>
+      <h1 className="text-5xl sm:text-7xl">{active?.title ?? (search ? `Results for “${search}”` : 'Shop all')}</h1>
       {active?.description && <p className="mt-2 max-w-2xl text-muted">{active.description}</p>}
 
       <div className="mt-8 flex flex-col gap-4 border-b border-line pb-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap gap-2">
+        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0">
           <Link
             href={href({ category: undefined, page: undefined })}
-            className={`rounded-store border px-4 py-2 text-sm ${!active ? 'border-fg bg-fg text-bg' : 'border-line'}`}
+            className="chip"
+            aria-current={!active ? 'page' : undefined}
           >
             All
           </Link>
@@ -56,7 +58,8 @@ export default async function ProductsPage({ searchParams }: Props) {
             <Link
               key={category.id}
               href={href({ category: category.slug ?? undefined, page: undefined })}
-              className={`rounded-store border px-4 py-2 text-sm ${active?.id === category.id ? 'border-fg bg-fg text-bg' : 'border-line'}`}
+              className="chip"
+              aria-current={active?.id === category.id ? 'page' : undefined}
             >
               {category.title}
             </Link>

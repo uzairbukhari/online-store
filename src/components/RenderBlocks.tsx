@@ -2,6 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 import { mediaOf } from '@/lib/media'
+import { safeHref } from '@/lib/social'
 import { getCategories, getProducts } from '@/lib/store'
 import type { Page, Tenant } from '@/payload-types'
 import { FeatureIcon } from './FeatureIcon'
@@ -14,16 +15,20 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
     case 'hero': {
       const image = mediaOf(block.image)
       const centered = block.align === 'center'
+      const lightText = block.layout !== 'split' && Boolean(image?.url) && block.overlay !== 'fade'
       const height = { medium: 'min-h-[50vh]', tall: 'min-h-[72vh]', screen: 'min-h-[calc(100svh-7.5rem)]' }[
         block.height ?? 'tall'
       ]
       const text = (
         <>
           {block.eyebrow && (
-            <p className="rise text-xs font-semibold uppercase tracking-[0.25em] opacity-90">{block.eyebrow}</p>
+            <p className="rise surface inline-flex w-fit items-center gap-2 rounded-full px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.25em]">
+              <span aria-hidden className="size-1.5 rounded-full bg-accent shadow-[0_0_12px_var(--store-accent)]" />
+              {block.eyebrow}
+            </p>
           )}
-          <h1 className="rise max-w-3xl text-4xl leading-[1.05] [animation-delay:80ms] sm:text-6xl lg:text-7xl">
-            {block.heading}
+          <h1 className="rise max-w-4xl text-5xl leading-[0.98] [animation-delay:80ms] sm:text-7xl lg:text-8xl">
+            <HeroHeading text={block.heading} gradient={!lightText} />
           </h1>
           {block.subheading && (
             <p className="rise max-w-xl text-lg opacity-90 [animation-delay:160ms]">{block.subheading}</p>
@@ -36,7 +41,7 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
                 </Link>
               )}
               {block.secondaryLabel && (
-                <Link href={block.secondaryHref || '/products'} className="btn-outline border-current">
+                <Link href={block.secondaryHref || '/products'} className="btn-outline surface border-current">
                   {block.secondaryLabel}
                 </Link>
               )}
@@ -47,10 +52,11 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
 
       if (block.layout === 'split') {
         return (
-          <section className="bg-tint overflow-hidden">
-            <div className={`container-store grid items-center gap-10 py-12 md:grid-cols-2 lg:gap-16 ${height}`}>
+          <section className="bg-tint relative overflow-hidden">
+            <div aria-hidden className="glow" />
+            <div className={`container-store relative grid items-center gap-10 py-12 md:grid-cols-2 lg:gap-16 ${height}`}>
               <div className={`flex flex-col gap-6 ${centered ? 'items-center text-center' : ''}`}>{text}</div>
-              <div className="rise relative aspect-[4/5] overflow-hidden rounded-store bg-soft shadow-2xl shadow-fg/10 [animation-delay:120ms]">
+              <div className="rise relative aspect-[4/5] overflow-hidden rounded-store bg-soft shadow-2xl shadow-fg/20 ring-1 ring-fg/10 [animation-delay:120ms]">
                 {image?.url && (
                   <Image
                     src={image.url}
@@ -77,9 +83,9 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
             fade: 'from-bg/85 via-bg/40',
           }[block.overlay ?? 'medium']
         : ''
-      const lightText = Boolean(image?.url) && block.overlay !== 'fade'
       return (
-        <section className={`relative overflow-hidden ${image?.url ? 'bg-fg' : 'bg-tint'}`}>
+        <section className={`grain relative overflow-hidden ${image?.url ? 'bg-fg' : 'bg-tint'}`}>
+          {!image?.url && <div aria-hidden className="glow" />}
           {image?.url && (
             <Image src={image.url} alt={image.alt} fill priority sizes="100vw" className="hero-zoom object-cover" />
           )}
@@ -90,7 +96,7 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
             />
           )}
           <div
-            className={`container-store relative flex flex-col justify-center gap-6 py-20 ${height} ${centered ? 'items-center text-center' : ''} ${lightText ? 'text-white [&_.btn]:bg-white [&_.btn]:text-black' : ''}`}
+            className={`container-store relative flex flex-col justify-center gap-6 py-20 ${height} ${centered ? 'items-center text-center' : ''} ${lightText ? 'text-white' : ''}`}
           >
             {text}
           </div>
@@ -99,32 +105,63 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
     }
     case 'banner': {
       const style = {
-        accent: 'bg-accent text-white',
-        primary: 'bg-primary text-bg',
+        accent: 'bg-accent text-on-accent',
+        primary: 'bg-primary text-on-primary',
         subtle: 'bg-soft',
       }[block.style ?? 'accent']
-      const content = <p className="py-3 text-center text-sm font-medium tracking-wide">{block.text}</p>
-      return <div className={style}>{block.href ? <Link href={block.href}>{content}</Link> : content}</div>
+      const content = block.marquee ? (
+        <div className="overflow-hidden py-3 text-sm font-medium uppercase tracking-[0.2em]">
+          <span className="sr-only">{block.text}</span>
+          <div aria-hidden className="marquee-track">
+            {Array.from({ length: 12 }, (_, index) => (
+              <span key={index} className="flex items-center gap-10 pr-10">
+                {block.text}
+                <span className="opacity-60">✦</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <p className="py-3 text-center text-sm font-medium tracking-wide">{block.text}</p>
+      )
+      const href = safeHref(block.href)
+      return <div className={style}>{href ? <Link href={href}>{content}</Link> : content}</div>
     }
     case 'categoryList': {
       const categories = await getCategories(store.id)
       if (!categories.length) return null
       return (
         <section className="container-store py-16">
-          {block.heading && <h2 className="reveal mb-8 text-3xl">{block.heading}</h2>}
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {categories.map((category) => {
+          {block.heading && <h2 className="reveal mb-8 text-3xl sm:text-5xl">{block.heading}</h2>}
+          {/* Bento: the first category gets a large tile. */}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {categories.map((category, index) => {
               const image = mediaOf(category.image)
+              const feature = index === 0 && categories.length > 2
               return (
                 <Link
                   key={category.id}
                   href={`/products?category=${category.slug}`}
-                  className="reveal group relative flex aspect-square items-end overflow-hidden rounded-store bg-soft p-4"
+                  className={`reveal group relative flex items-end overflow-hidden rounded-store bg-soft p-3 sm:p-4 ${feature ? 'col-span-2 row-span-2 aspect-square lg:aspect-auto' : 'aspect-square'}`}
                 >
-                  {image?.url && (
-                    <Image src={image.url} alt={image.alt} fill sizes="25vw" className="object-cover transition duration-700 group-hover:scale-105" />
+                  {image?.url ? (
+                    <Image
+                      src={image.url}
+                      alt={image.alt}
+                      fill
+                      sizes={feature ? '50vw' : '25vw'}
+                      className="object-cover transition duration-700 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div aria-hidden className="bg-tint absolute inset-0" />
                   )}
-                  <span className="relative rounded-store bg-bg px-3 py-1.5 text-sm font-medium">{category.title}</span>
+                  <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+                  <span className="surface relative flex w-full items-center justify-between rounded-store px-4 py-2.5 text-sm font-medium">
+                    <span className={feature ? 'font-heading text-xl' : ''}>{category.title}</span>
+                    <span aria-hidden className="transition duration-300 group-hover:translate-x-1">
+                      →
+                    </span>
+                  </span>
                 </Link>
               )
             })}
@@ -144,9 +181,9 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
         <section className="container-store py-16">
           {block.heading && (
             <div className="reveal mb-8 flex items-end justify-between gap-4">
-              <h2 className="text-3xl">{block.heading}</h2>
-              <Link href="/products" className="text-sm underline underline-offset-4">
-                View all
+              <h2 className="text-3xl sm:text-5xl">{block.heading}</h2>
+              <Link href="/products" className="chip shrink-0">
+                View all <span aria-hidden>→</span>
               </Link>
             </div>
           )}
@@ -157,10 +194,11 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
     case 'promo': {
       const image = mediaOf(block.image)
       const dark = block.tone === 'dark'
-      const tone = { plain: '', tint: 'bg-tint', dark: 'bg-fg text-bg' }[block.tone ?? 'tint']
+      const tone = { plain: '', tint: 'bg-tint', dark: 'grain bg-fg text-bg' }[block.tone ?? 'tint']
       return (
-        <section className={tone}>
-          <div className="container-store grid items-center gap-10 py-16 md:grid-cols-2 lg:gap-20 lg:py-24">
+        <section className={`relative overflow-hidden ${tone}`}>
+          {dark && <div aria-hidden className="glow opacity-60" />}
+          <div className="container-store relative grid items-center gap-10 py-16 md:grid-cols-2 lg:gap-20 lg:py-24">
             <div
               className={`reveal relative aspect-[4/5] overflow-hidden rounded-store bg-soft md:aspect-square ${block.imageSide === 'right' ? 'md:order-2' : ''}`}
             >
@@ -180,7 +218,7 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
                   {block.eyebrow}
                 </p>
               )}
-              <h2 className="text-3xl leading-tight sm:text-5xl">{block.heading}</h2>
+              <h2 className="text-4xl leading-[1.02] sm:text-6xl">{block.heading}</h2>
               {block.body && <p className="max-w-md leading-relaxed opacity-80">{block.body}</p>}
               {block.ctaLabel && (
                 <Link href={block.ctaHref || '/products'} className={dark ? 'btn-outline border-current hover:bg-bg hover:text-fg' : 'btn'}>
@@ -195,13 +233,16 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
     case 'features':
       if (!block.items?.length) return null
       return (
-        <section className="border-y border-line">
-          <div className="container-store py-10">
-            {block.heading && <h2 className="reveal mb-8 text-center text-2xl">{block.heading}</h2>}
-            <ul className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
+        <section>
+          <div className="container-store py-12">
+            {block.heading && <h2 className="reveal mb-8 text-center text-2xl sm:text-3xl">{block.heading}</h2>}
+            <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               {block.items.map((item, index) => (
-                <li key={item.id ?? index} className="reveal flex flex-col items-center gap-2 text-center">
-                  <span className="mb-1 flex size-12 items-center justify-center rounded-full bg-accent/10 text-accent">
+                <li
+                  key={item.id ?? index}
+                  className="reveal surface group flex flex-col items-center gap-2 rounded-store p-5 text-center transition duration-300 hover:-translate-y-1 sm:p-6"
+                >
+                  <span className="mb-1 flex size-12 items-center justify-center rounded-full bg-gradient-to-br from-accent/20 to-primary/10 text-accent ring-1 ring-accent/20 transition duration-300 group-hover:scale-110">
                     <FeatureIcon name={item.icon} />
                   </span>
                   <span className="text-sm font-semibold">{item.title}</span>
@@ -218,16 +259,16 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
         <section className="bg-tint">
           <div className="container-store py-16 lg:py-24">
             {block.heading && <h2 className="reveal mb-10 text-center text-3xl sm:text-4xl">{block.heading}</h2>}
-            <div className="grid gap-6 md:grid-cols-3">
+            <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0">
               {block.items.map((item, index) => (
                 <figure
                   key={item.id ?? index}
-                  className="reveal flex flex-col gap-4 rounded-store bg-bg p-6 shadow-sm shadow-fg/5"
+                  className="reveal surface flex w-[82%] shrink-0 snap-center flex-col gap-4 rounded-store p-6 md:w-auto"
                 >
-                  <span aria-hidden className="font-heading text-5xl leading-none text-accent">
-                    &ldquo;
+                  <span aria-hidden className="tracking-[0.2em] text-accent">
+                    ★★★★★
                   </span>
-                  <blockquote className="-mt-4 flex-1 leading-relaxed text-fg/80">{item.quote}</blockquote>
+                  <blockquote className="flex-1 text-lg leading-relaxed text-fg/85">&ldquo;{item.quote}&rdquo;</blockquote>
                   <figcaption className="text-sm">
                     <span className="font-semibold">{item.name}</span>
                     {item.location && <span className="text-muted"> · {item.location}</span>}
@@ -252,6 +293,18 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
     default:
       return null
   }
+}
+
+// The headline's last word gets the brand gradient, for a futuristic accent.
+function HeroHeading({ text, gradient }: { text: string; gradient: boolean }) {
+  const words = text.trim().split(/\s+/)
+  if (!gradient || words.length < 2) return <>{text}</>
+  const last = words.pop()
+  return (
+    <>
+      {words.join(' ')} <span className="text-gradient">{last}</span>
+    </>
+  )
 }
 
 export function RenderBlocks({ blocks, store }: { blocks: Page['layout']; store: Tenant }) {

@@ -1,0 +1,58 @@
+'use client'
+
+import { RefreshRouteOnSave, useLivePreview } from '@payloadcms/live-preview-react'
+import { useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
+
+import { googleFontsHref, themeAttrs, themeStyle, type ThemeInput } from '@/lib/theme'
+
+// Rendered only in draft mode, inside the admin's Live Preview iframe.
+// Theme edits restyle the page on every keystroke; other edits re-render the route after autosave/save.
+export function PreviewBridge({ theme }: { theme: ThemeInput }) {
+  const router = useRouter()
+  const [serverURL, setServerURL] = useState('')
+  useEffect(() => setServerURL(window.location.origin), [])
+
+  return (
+    <>
+      {serverURL && (
+        <>
+          <LiveTheme theme={theme} serverURL={serverURL} />
+          <RefreshRouteOnSave refresh={() => router.refresh()} serverURL={serverURL} />
+        </>
+      )}
+      <a
+        href="/next/exit-preview"
+        className="fixed bottom-3 left-3 z-[60] rounded-full bg-black/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white backdrop-blur"
+        title="Leave preview mode"
+      >
+        Preview
+      </a>
+    </>
+  )
+}
+
+function LiveTheme({ theme, serverURL }: { theme: ThemeInput; serverURL: string }) {
+  const { data } = useLivePreview<ThemeInput>({ initialData: theme, serverURL, depth: 0 })
+
+  useEffect(() => {
+    // Page edits arrive here too; only store documents carry theme fields.
+    if (!data || !('primaryColor' in data)) return
+    const body = document.body
+    for (const [key, value] of Object.entries(themeStyle(data))) {
+      if (key.startsWith('--')) body.style.setProperty(key, String(value))
+      else if (key === 'colorScheme') body.style.colorScheme = String(value)
+    }
+    for (const [key, value] of Object.entries(themeAttrs(data))) body.setAttribute(key, value)
+
+    const id = 'preview-fonts'
+    const link = (document.getElementById(id) as HTMLLinkElement | null) ?? document.createElement('link')
+    link.id = id
+    link.rel = 'stylesheet'
+    const href = googleFontsHref(data)
+    if (link.href !== href) link.href = href
+    if (!link.isConnected) document.head.appendChild(link)
+  }, [data])
+
+  return null
+}

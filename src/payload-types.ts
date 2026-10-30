@@ -159,6 +159,17 @@ export interface Tenant {
    * Used for local dev hosts, e.g. "dresses" serves dresses.localhost:3000
    */
   slug: string;
+  tagline?: string | null;
+  logo?: (number | null) | Media;
+  /**
+   * Square image (e.g. 512×512 PNG) shown in the browser tab
+   */
+  icon?: (number | null) | Media;
+  /**
+   * Scrolling strip above the header, e.g. "Free delivery over Rs 10,000"
+   */
+  announcement?: string | null;
+  announcementHref?: string | null;
   /**
    * Hostnames that serve this store, e.g. www.mydresses.com
    */
@@ -168,21 +179,77 @@ export interface Tenant {
         id?: string | null;
       }[]
     | null;
-  tagline?: string | null;
-  logo?: (number | null) | Media;
-  /**
-   * Square image (e.g. 512×512 PNG) shown in the browser tab
-   */
-  icon?: (number | null) | Media;
+  preset?: ('aurora' | 'noir' | 'editorial' | 'classic') | null;
   primaryColor?: string | null;
   accentColor?: string | null;
   backgroundColor?: string | null;
   textColor?: string | null;
   headingFont?:
-    ('Inter' | 'DM Sans' | 'Poppins' | 'Montserrat' | 'Lora' | 'Playfair Display' | 'Cormorant Garamond') | null;
+    | (
+        | 'Inter'
+        | 'DM Sans'
+        | 'Poppins'
+        | 'Montserrat'
+        | 'Manrope'
+        | 'Outfit'
+        | 'Sora'
+        | 'Space Grotesk'
+        | 'Syne'
+        | 'Unbounded'
+        | 'Lora'
+        | 'Fraunces'
+        | 'Playfair Display'
+        | 'Bodoni Moda'
+        | 'Cormorant Garamond'
+      )
+    | null;
   bodyFont?:
-    ('Inter' | 'DM Sans' | 'Poppins' | 'Montserrat' | 'Lora' | 'Playfair Display' | 'Cormorant Garamond') | null;
+    | (
+        | 'Inter'
+        | 'DM Sans'
+        | 'Poppins'
+        | 'Montserrat'
+        | 'Manrope'
+        | 'Outfit'
+        | 'Sora'
+        | 'Space Grotesk'
+        | 'Syne'
+        | 'Unbounded'
+        | 'Lora'
+        | 'Fraunces'
+        | 'Playfair Display'
+        | 'Bodoni Moda'
+        | 'Cormorant Garamond'
+      )
+    | null;
   radius?: ('none' | 'sm' | 'md' | 'lg' | 'full') | null;
+  surface?: ('solid' | 'glass') | null;
+  headerStyle?: ('solid' | 'floating' | 'minimal') | null;
+  buttonStyle?: ('solid' | 'gradient' | 'outline') | null;
+  cardStyle?: ('minimal' | 'lift' | 'glass') | null;
+  /**
+   * Shoppers whose device asks for reduced motion never see animations.
+   */
+  motion?: ('none' | 'subtle' | 'rich') | null;
+  /**
+   * Shown as icons in the footer and mobile menu
+   */
+  socials?:
+    | {
+        platform: 'instagram' | 'tiktok' | 'facebook' | 'youtube' | 'whatsapp' | 'x' | 'pinterest' | 'snapchat';
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  whatsappButton?: boolean | null;
+  /**
+   * With country code, e.g. +92 300 1234567
+   */
+  whatsappNumber?: string | null;
+  /**
+   * Pre-filled message when a shopper opens the chat
+   */
+  whatsappMessage?: string | null;
   /**
    * ISO 4217 code, e.g. PKR, USD, AED
    */
@@ -442,6 +509,7 @@ export interface Page {
     | null;
   updatedAt: string;
   createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -478,6 +546,7 @@ export interface BannerBlock {
   text: string;
   href?: string | null;
   style?: ('accent' | 'primary' | 'subtle') | null;
+  marquee?: boolean | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'banner';
@@ -785,15 +854,18 @@ export interface PayloadMigration {
 export interface TenantsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
+  tagline?: T;
+  logo?: T;
+  icon?: T;
+  announcement?: T;
+  announcementHref?: T;
   domains?:
     | T
     | {
         domain?: T;
         id?: T;
       };
-  tagline?: T;
-  logo?: T;
-  icon?: T;
+  preset?: T;
   primaryColor?: T;
   accentColor?: T;
   backgroundColor?: T;
@@ -801,6 +873,21 @@ export interface TenantsSelect<T extends boolean = true> {
   headingFont?: T;
   bodyFont?: T;
   radius?: T;
+  surface?: T;
+  headerStyle?: T;
+  buttonStyle?: T;
+  cardStyle?: T;
+  motion?: T;
+  socials?:
+    | T
+    | {
+        platform?: T;
+        url?: T;
+        id?: T;
+      };
+  whatsappButton?: T;
+  whatsappNumber?: T;
+  whatsappMessage?: T;
   currency?: T;
   locale?: T;
   codEnabled?: T;
@@ -954,6 +1041,7 @@ export interface PagesSelect<T extends boolean = true> {
       };
   updatedAt?: T;
   createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -983,6 +1071,7 @@ export interface BannerBlockSelect<T extends boolean = true> {
   text?: T;
   href?: T;
   style?: T;
+  marquee?: T;
   id?: T;
   blockName?: T;
 }

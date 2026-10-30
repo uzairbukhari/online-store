@@ -30,11 +30,13 @@ const databaseConnection = async () => {
     return { connectionString: (env as unknown as { HYPERDRIVE: { connectionString: string } }).HYPERDRIVE.connectionString, maxUses: 1 }
   }
   // Pooled URL for app traffic; direct URL for migrations (PgBouncer breaks session state).
-  return {
-    connectionString:
-      process.env.PAYLOAD_MIGRATING === 'true' ? neonEnv.postgres.databaseUrlUnpooled : neonEnv.postgres.databaseUrl,
-  }
+  const url = process.env.PAYLOAD_MIGRATING === 'true' ? neonEnv.postgres.databaseUrlUnpooled : neonEnv.postgres.databaseUrl
+  return { connectionString: withExplicitSslMode(url) }
 }
+
+// pg already treats prefer/require/verify-ca as verify-full but warns that this changes in pg v9.
+// Spell out verify-full to keep today's behavior and silence the warning.
+const withExplicitSslMode = (url: string) => url.replace(/([?&]sslmode=)(prefer|require|verify-ca)\b/, '$1verify-full')
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)

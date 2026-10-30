@@ -1,10 +1,21 @@
 import { ValidationError, type CollectionConfig } from 'payload'
 
 import { isLoggedIn, isSuperAdmin, superAdminOnly } from '@/access/roles'
+import { SOCIAL_OPTIONS, validateHref, validateSocialUrl, whatsappDigits } from '@/lib/social'
 import { normalizeHost } from '@/lib/tenant'
-import { FONT_OPTIONS } from '@/lib/theme'
+import {
+  BUTTON_OPTIONS,
+  CARD_OPTIONS,
+  FONT_OPTIONS,
+  HEADER_OPTIONS,
+  MOTION_OPTIONS,
+  PRESET_OPTIONS,
+  SURFACE_OPTIONS,
+} from '@/lib/theme'
 
 const COLOR_FIELD = '/components/admin/ColorField#ColorField'
+const CHOICE_FIELD = '/components/admin/ChoiceField#ChoiceField'
+const FONT_FIELD = '/components/admin/FontField#FontField'
 
 // One document per store. Everything a store looks like and charges lives here.
 export const Tenants: CollectionConfig = {
@@ -12,6 +23,15 @@ export const Tenants: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'slug', 'currency'],
+    // The real storefront beside the form, restyled live as theme fields change.
+    livePreview: {
+      url: ({ data }) => (data?.slug ? `/next/preview?store=${encodeURIComponent(data.slug)}&path=/` : null),
+      breakpoints: [
+        { label: 'Mobile', name: 'mobile', width: 390, height: 844 },
+        { label: 'Tablet', name: 'tablet', width: 820, height: 1180 },
+        { label: 'Desktop', name: 'desktop', width: 1440, height: 900 },
+      ],
+    },
   },
   access: {
     create: superAdminOnly,
@@ -49,92 +69,225 @@ export const Tenants: CollectionConfig = {
     ],
   },
   fields: [
-    { name: 'name', type: 'text', required: true },
     {
-      name: 'slug',
-      type: 'text',
-      required: true,
-      unique: true,
-      index: true,
-      access: { update: isSuperAdmin },
-      admin: { description: 'Used for local dev hosts, e.g. "dresses" serves dresses.localhost:3000' },
-    },
-    {
-      name: 'domains',
-      type: 'array',
-      // Only super admins route hostnames, so a store admin cannot claim another store's domain.
-      access: { create: isSuperAdmin, update: isSuperAdmin },
-      admin: { description: 'Hostnames that serve this store, e.g. www.mydresses.com' },
-      fields: [{ name: 'domain', type: 'text', required: true }],
-    },
-    { name: 'tagline', type: 'text' },
-    { name: 'logo', type: 'upload', relationTo: 'media' },
-    {
-      name: 'icon',
-      type: 'upload',
-      relationTo: 'media',
-      admin: { description: 'Square image (e.g. 512×512 PNG) shown in the browser tab' },
-    },
-    {
-      type: 'collapsible',
-      label: 'Theme',
-      fields: [
-        { name: 'themePreview', type: 'ui', admin: { components: { Field: '/components/admin/ThemePreview#ThemePreview' } } },
+      type: 'tabs',
+      tabs: [
         {
-          type: 'row',
+          label: 'General',
           fields: [
-            { name: 'primaryColor', type: 'text', defaultValue: '#111111', admin: { components: { Field: COLOR_FIELD } } },
-            { name: 'accentColor', type: 'text', defaultValue: '#c0306a', admin: { components: { Field: COLOR_FIELD } } },
-            { name: 'backgroundColor', type: 'text', defaultValue: '#ffffff', admin: { components: { Field: COLOR_FIELD } } },
-            { name: 'textColor', type: 'text', defaultValue: '#1a1a1a', admin: { components: { Field: COLOR_FIELD } } },
+            { name: 'name', type: 'text', required: true },
+            {
+              name: 'slug',
+              type: 'text',
+              required: true,
+              unique: true,
+              index: true,
+              access: { update: isSuperAdmin },
+              admin: { description: 'Used for local dev hosts, e.g. "dresses" serves dresses.localhost:3000' },
+            },
+            { name: 'tagline', type: 'text' },
+            {
+              type: 'row',
+              fields: [
+                { name: 'logo', type: 'upload', relationTo: 'media' },
+                {
+                  name: 'icon',
+                  type: 'upload',
+                  relationTo: 'media',
+                  admin: { description: 'Square image (e.g. 512×512 PNG) shown in the browser tab' },
+                },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'announcement',
+                  type: 'text',
+                  admin: { description: 'Scrolling strip above the header, e.g. "Free delivery over Rs 10,000"' },
+                },
+                { name: 'announcementHref', label: 'Announcement link', type: 'text', validate: validateHref },
+              ],
+            },
+            {
+              name: 'domains',
+              type: 'array',
+              // Only super admins route hostnames, so a store admin cannot claim another store's domain.
+              access: { create: isSuperAdmin, update: isSuperAdmin },
+              admin: { description: 'Hostnames that serve this store, e.g. www.mydresses.com' },
+              fields: [{ name: 'domain', type: 'text', required: true }],
+            },
           ],
         },
         {
-          type: 'row',
+          label: 'Design',
+          description: 'Turn on Live Preview (top right) to see the real store restyle as you edit.',
           fields: [
-            { name: 'headingFont', type: 'select', options: FONT_OPTIONS, defaultValue: 'Playfair Display' },
-            { name: 'bodyFont', type: 'select', options: FONT_OPTIONS, defaultValue: 'Inter' },
             {
-              name: 'radius',
+              name: 'themeStudio',
+              type: 'ui',
+              admin: { components: { Field: '/components/admin/ThemeStudio#ThemeStudio' } },
+            },
+            {
+              name: 'preset',
               type: 'select',
-              defaultValue: 'md',
-              options: [
-                { label: 'Square', value: 'none' },
-                { label: 'Small', value: 'sm' },
-                { label: 'Medium', value: 'md' },
-                { label: 'Large', value: 'lg' },
-                { label: 'Pill', value: 'full' },
+              defaultValue: 'classic',
+              options: PRESET_OPTIONS,
+              admin: { hidden: true },
+            },
+            {
+              type: 'collapsible',
+              label: 'Colors',
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'primaryColor', type: 'text', defaultValue: '#111111', admin: { components: { Field: COLOR_FIELD } } },
+                    { name: 'accentColor', type: 'text', defaultValue: '#c0306a', admin: { components: { Field: COLOR_FIELD } } },
+                    { name: 'backgroundColor', type: 'text', defaultValue: '#ffffff', admin: { components: { Field: COLOR_FIELD } } },
+                    { name: 'textColor', type: 'text', defaultValue: '#1a1a1a', admin: { components: { Field: COLOR_FIELD } } },
+                  ],
+                },
+              ],
+            },
+            {
+              type: 'collapsible',
+              label: 'Typography',
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'headingFont',
+                      type: 'select',
+                      options: FONT_OPTIONS,
+                      defaultValue: 'Playfair Display',
+                      admin: { components: { Field: FONT_FIELD } },
+                    },
+                    {
+                      name: 'bodyFont',
+                      type: 'select',
+                      options: FONT_OPTIONS,
+                      defaultValue: 'Inter',
+                      admin: { components: { Field: FONT_FIELD } },
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              type: 'collapsible',
+              label: 'Shape and style',
+              fields: [
+                {
+                  name: 'radius',
+                  label: 'Corners',
+                  type: 'select',
+                  defaultValue: 'md',
+                  options: [
+                    { label: 'Square', value: 'none' },
+                    { label: 'Small', value: 'sm' },
+                    { label: 'Medium', value: 'md' },
+                    { label: 'Large', value: 'lg' },
+                    { label: 'Pill', value: 'full' },
+                  ],
+                  admin: { components: { Field: CHOICE_FIELD } },
+                },
+                { name: 'surface', type: 'select', defaultValue: 'solid', options: SURFACE_OPTIONS, admin: { components: { Field: CHOICE_FIELD } } },
+                { name: 'headerStyle', label: 'Header', type: 'select', defaultValue: 'solid', options: HEADER_OPTIONS, admin: { components: { Field: CHOICE_FIELD } } },
+                { name: 'buttonStyle', label: 'Buttons', type: 'select', defaultValue: 'solid', options: BUTTON_OPTIONS, admin: { components: { Field: CHOICE_FIELD } } },
+                { name: 'cardStyle', label: 'Product cards', type: 'select', defaultValue: 'minimal', options: CARD_OPTIONS, admin: { components: { Field: CHOICE_FIELD } } },
+                {
+                  name: 'motion',
+                  type: 'select',
+                  defaultValue: 'subtle',
+                  options: MOTION_OPTIONS,
+                  admin: {
+                    components: { Field: CHOICE_FIELD },
+                    description: 'Shoppers whose device asks for reduced motion never see animations.',
+                  },
+                },
               ],
             },
           ],
         },
-      ],
-    },
-    {
-      type: 'collapsible',
-      label: 'Checkout',
-      fields: [
         {
-          name: 'currency',
-          type: 'text',
-          required: true,
-          defaultValue: 'PKR',
-          admin: { description: 'ISO 4217 code, e.g. PKR, USD, AED' },
+          label: 'Social',
+          fields: [
+            {
+              name: 'socials',
+              label: 'Social links',
+              type: 'array',
+              admin: { description: 'Shown as icons in the footer and mobile menu' },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'platform', type: 'select', required: true, options: SOCIAL_OPTIONS, admin: { width: '30%' } },
+                    {
+                      name: 'url',
+                      type: 'text',
+                      required: true,
+                      validate: validateSocialUrl,
+                      admin: { width: '70%', placeholder: 'https://instagram.com/yourstore' },
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              type: 'collapsible',
+              label: 'WhatsApp chat button',
+              fields: [
+                { name: 'whatsappButton', label: 'Show floating WhatsApp button', type: 'checkbox', defaultValue: false },
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'whatsappNumber',
+                      type: 'text',
+                      admin: { description: 'With country code, e.g. +92 300 1234567', placeholder: '+92 300 1234567' },
+                      validate: (value: unknown) =>
+                        !value || whatsappDigits(value) ? true : 'Enter the number with country code, e.g. +92 300 1234567',
+                    },
+                    {
+                      name: 'whatsappMessage',
+                      type: 'text',
+                      defaultValue: 'Hi! I have a question about your products.',
+                      admin: { description: 'Pre-filled message when a shopper opens the chat' },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
         },
-        { name: 'locale', type: 'text', defaultValue: 'en-PK' },
-        { name: 'codEnabled', label: 'Cash on delivery enabled', type: 'checkbox', defaultValue: true },
-        { name: 'codFee', label: 'Cash on delivery fee', type: 'number', defaultValue: 0, min: 0 },
-        { name: 'shippingFee', type: 'number', defaultValue: 0, min: 0 },
         {
-          name: 'freeShippingThreshold',
-          type: 'number',
-          min: 0,
-          admin: { description: 'Subtotal at or above this ships free. Leave empty to disable.' },
-        },
-        {
-          name: 'notificationEmail',
-          type: 'email',
-          admin: { description: 'New order alerts are sent here' },
+          label: 'Checkout',
+          fields: [
+            {
+              name: 'currency',
+              type: 'text',
+              required: true,
+              defaultValue: 'PKR',
+              admin: { description: 'ISO 4217 code, e.g. PKR, USD, AED' },
+            },
+            { name: 'locale', type: 'text', defaultValue: 'en-PK' },
+            { name: 'codEnabled', label: 'Cash on delivery enabled', type: 'checkbox', defaultValue: true },
+            { name: 'codFee', label: 'Cash on delivery fee', type: 'number', defaultValue: 0, min: 0 },
+            { name: 'shippingFee', type: 'number', defaultValue: 0, min: 0 },
+            {
+              name: 'freeShippingThreshold',
+              type: 'number',
+              min: 0,
+              admin: { description: 'Subtotal at or above this ships free. Leave empty to disable.' },
+            },
+            {
+              name: 'notificationEmail',
+              type: 'email',
+              admin: { description: 'New order alerts are sent here' },
+            },
+          ],
         },
       ],
     },

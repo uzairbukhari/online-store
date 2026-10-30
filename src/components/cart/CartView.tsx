@@ -9,6 +9,7 @@ import { cartKey, useCart } from './CartProvider'
 export function OrderTotals({ subtotal }: { subtotal: number }) {
   const { money, shippingFee, codFee, freeShippingThreshold } = useStore()
   const shipping = freeShippingThreshold && subtotal >= freeShippingThreshold ? 0 : shippingFee
+  const progress = freeShippingThreshold ? Math.min(1, subtotal / freeShippingThreshold) : 0
   return (
     <dl className="space-y-2 text-sm">
       <div className="flex justify-between">
@@ -30,7 +31,14 @@ export function OrderTotals({ subtotal }: { subtotal: number }) {
         <dd>{money(subtotal + shipping + codFee)}</dd>
       </div>
       {freeShippingThreshold && subtotal < freeShippingThreshold && (
-        <p className="pt-1 text-xs text-muted">Free shipping on orders over {money(freeShippingThreshold)}</p>
+        <div className="space-y-2 pt-2">
+          <p className="text-xs text-muted">
+            Add {money(freeShippingThreshold - subtotal)} more for free shipping
+          </p>
+          <div className="h-1.5 overflow-hidden rounded-full bg-fg/10">
+            <div className="h-full rounded-full" style={{ width: `${progress * 100}%`, background: 'var(--btn-bg)' }} />
+          </div>
+        </div>
       )}
     </dl>
   )
@@ -44,8 +52,9 @@ export function CartView() {
 
   if (!items.length) {
     return (
-      <div className="py-20 text-center">
-        <p className="text-muted">Your cart is empty.</p>
+      <div className="surface mx-auto max-w-md rounded-store px-6 py-16 text-center">
+        <p className="font-heading text-2xl">Your cart is empty</p>
+        <p className="mt-2 text-muted">Find something you love.</p>
         <Link href="/products" className="btn mt-6">
           Continue shopping
         </Link>
@@ -55,11 +64,11 @@ export function CartView() {
 
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_360px]">
-      <ul className="divide-y divide-line border-y border-line">
+      <ul className="space-y-3">
         {items.map((item) => {
           const key = cartKey(item)
           return (
-            <li key={key} className="flex gap-4 py-5">
+            <li key={key} className="surface flex gap-4 rounded-store p-3 sm:p-4">
               <div className="relative h-28 w-22 shrink-0 overflow-hidden rounded-store bg-soft">
                 {item.image && <Image src={item.image} alt={item.title} fill sizes="88px" className="object-cover" />}
               </div>
@@ -95,7 +104,7 @@ export function CartView() {
           )
         })}
       </ul>
-      <aside className="h-fit rounded-store bg-soft p-6">
+      <aside className="surface h-fit rounded-store p-6 lg:sticky lg:top-28">
         <OrderTotals subtotal={subtotal} />
         <Link href="/checkout" className="btn mt-6 w-full">
           Checkout

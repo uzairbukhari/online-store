@@ -63,7 +63,7 @@ export function AddToCart({ product }: Props) {
                 type="button"
                 onClick={() => setColor(option.name)}
                 aria-pressed={color === option.name}
-                className={`flex items-center gap-2 rounded-store border px-3 py-2 text-sm ${color === option.name ? 'border-fg' : 'border-line'}`}
+                className={`flex items-center gap-2 rounded-store border px-3 py-2 text-sm transition ${color === option.name ? 'border-fg ring-2 ring-fg/15' : 'border-line hover:border-fg/40'}`}
               >
                 {option.hex && (
                   <span className="h-4 w-4 rounded-full border border-line" style={{ background: option.hex }} />
@@ -85,7 +85,7 @@ export function AddToCart({ product }: Props) {
                 type="button"
                 onClick={() => setSize(option)}
                 aria-pressed={size === option}
-                className={`min-w-12 rounded-store border px-3 py-2 text-sm ${size === option ? 'border-fg bg-fg text-bg' : 'border-line'}`}
+                className="chip min-w-12 justify-center"
               >
                 {option}
               </button>

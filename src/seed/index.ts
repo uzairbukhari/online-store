@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 
+import { PRESETS } from '@/lib/theme'
 import { seedStores } from './data'
 
 // Creates the demo stores. Safe to re-run: stores that already exist are skipped.
@@ -17,7 +18,7 @@ export const seed = async (payload: Payload) => {
         name: store.name,
         slug: store.slug,
         tagline: store.tagline,
-        ...store.theme,
+        ...(store.preset ? { preset: store.preset, ...PRESETS[store.preset].values } : store.theme),
         currency: 'PKR',
         locale: 'en-PK',
         codEnabled: true,

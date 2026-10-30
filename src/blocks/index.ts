@@ -1,3 +1,4 @@
+import { validateHref } from '@/lib/social'
 import type { Block } from 'payload'
 
 const options = (values: string[]) => values.map((value) => ({ label: value[0].toUpperCase() + value.slice(1), value }))
@@ -81,13 +82,14 @@ export const BannerBlock: Block = {
   interfaceName: 'BannerBlock',
   fields: [
     { name: 'text', type: 'text', required: true },
-    { name: 'href', type: 'text' },
+    { name: 'href', type: 'text', validate: validateHref },
     {
       name: 'style',
       type: 'select',
       defaultValue: 'accent',
       options: ['accent', 'primary', 'subtle'].map((value) => ({ label: value, value })),
     },
+    { name: 'marquee', label: 'Scroll the text continuously', type: 'checkbox', defaultValue: false },
   ],
 }
 
