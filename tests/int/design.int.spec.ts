@@ -47,6 +47,7 @@ describe('social links', () => {
     expect(safeHref('https://example.com/sale')).toBe('https://example.com/sale')
     expect(safeHref('javascript:alert(1)')).toBeNull()
     expect(safeHref('//evil.com')).toBeNull()
+    expect(safeHref('/\t/evil.com')).toBeNull()
   })
 
   it('builds wa.me links from formatted numbers', () => {
@@ -75,6 +76,8 @@ describe('preview', () => {
     expect(safePreviewPath('//evil.com')).toBe('/')
     expect(safePreviewPath('/\\evil.com')).toBe('/')
     expect(safePreviewPath('https://evil.com')).toBe('/')
+    expect(safePreviewPath('/\t/evil.com')).toBe('/')
+    expect(safePreviewPath('/\n/evil.com')).toBe('/')
     expect(safePreviewPath(null)).toBe('/')
   })
 

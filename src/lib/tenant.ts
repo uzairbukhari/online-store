@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 
 import { isSuperAdminUser } from '@/access/roles'
+import { safePath } from '@/lib/social'
 import type { Tenant } from '@/payload-types'
 
 export const normalizeHost = (host: string | null | undefined): string =>
@@ -46,5 +47,4 @@ export const canEditStore = (user: unknown, tenantId: number): boolean => {
 }
 
 // Only same-site paths, never "//evil.com", "/\evil.com" or absolute URLs.
-export const safePreviewPath = (raw: string | null): string =>
-  raw && raw.startsWith('/') && !raw.startsWith('//') && !raw.includes('\\') ? raw : '/'
+export const safePreviewPath = (raw: string | null): string => safePath(raw) ?? '/'

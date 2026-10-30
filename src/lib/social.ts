@@ -27,10 +27,19 @@ export const safeUrl = (value: unknown): string | null => {
 }
 
 // Store-entered links: a same-site path ("/products") or an http(s) URL. Anything else is dropped.
-export const safeHref = (value: unknown): string | null =>
-  typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\')
-    ? value
-    : safeUrl(value)
+export const safeHref = (value: unknown): string | null => safePath(value) ?? safeUrl(value)
+
+// A path on this site. Browsers drop tabs/newlines and treat "\" as "/", so "/\t/evil.com"
+// would become "//evil.com"; resolving against a fixed origin catches all such tricks.
+export const safePath = (value: unknown): string | null => {
+  if (typeof value !== 'string' || !value.startsWith('/') || /[\x00-\x1f\x7f\\]/.test(value)) return null
+  try {
+    const url = new URL(value, 'http://same.site')
+    return url.origin === 'http://same.site' ? url.pathname + url.search + url.hash : null
+  } catch {
+    return null
+  }
+}
 
 export const validateHref = (value: unknown) =>
   !value || safeHref(value) ? true : 'Enter a path like /products or a full https:// link'
