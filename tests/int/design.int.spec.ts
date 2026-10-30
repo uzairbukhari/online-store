@@ -48,6 +48,8 @@ describe('social links', () => {
     expect(safeHref('javascript:alert(1)')).toBeNull()
     expect(safeHref('//evil.com')).toBeNull()
     expect(safeHref('/\t/evil.com')).toBeNull()
+    expect(safeHref('/.//evil.com')).toBeNull()
+    expect(safeHref('/a/..//evil.com')).toBeNull()
   })
 
   it('builds wa.me links from formatted numbers', () => {

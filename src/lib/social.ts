@@ -35,7 +35,9 @@ export const safePath = (value: unknown): string | null => {
   if (typeof value !== 'string' || !value.startsWith('/') || /[\x00-\x1f\x7f\\]/.test(value)) return null
   try {
     const url = new URL(value, 'http://same.site')
-    return url.origin === 'http://same.site' ? url.pathname + url.search + url.hash : null
+    const path = url.pathname + url.search + url.hash
+    // Normalizing can turn "/.//evil.com" into "//evil.com", so check the result too.
+    return url.origin === 'http://same.site' && !path.startsWith('//') ? path : null
   } catch {
     return null
   }
