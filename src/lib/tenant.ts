@@ -1,5 +1,7 @@
 import type { Payload } from 'payload'
 
+import { isSuperAdminUser } from '@/access/roles'
+import { safePath } from '@/lib/social'
 import type { Tenant } from '@/payload-types'
 
 export const normalizeHost = (host: string | null | undefined): string =>
@@ -35,3 +37,14 @@ export const resolveTenantByHost = async (
 
   return defaultSlug ? find({ slug: { equals: defaultSlug } }) : null
 }
+
+// Super admins edit every store; other users only the stores listed on their account.
+export const canEditStore = (user: unknown, tenantId: number): boolean => {
+  if (!user || typeof user !== 'object') return false
+  if (isSuperAdminUser(user)) return true
+  const tenants = (user as { tenants?: { tenant: number | { id: number } | null }[] | null }).tenants ?? []
+  return tenants.some(({ tenant }) => (typeof tenant === 'object' ? tenant?.id : tenant) === tenantId)
+}
+
+// Only same-site paths, never "//evil.com", "/\evil.com" or absolute URLs.
+export const safePreviewPath = (raw: string | null): string => safePath(raw) ?? '/'

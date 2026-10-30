@@ -6,9 +6,12 @@
   --color-accent: var(--store-accent);
   --color-bg: var(--store-bg);
   --color-fg: var(--store-fg);
+  --color-on-primary: var(--store-on-primary, var(--store-bg));
+  --color-on-accent: var(--store-on-accent, #fff);
   --color-muted: color-mix(in srgb, var(--store-fg) 60%, var(--store-bg));
   --color-line: color-mix(in srgb, var(--store-fg) 12%, var(--store-bg));
   --color-soft: color-mix(in srgb, var(--store-fg) 4%, var(--store-bg));
+  --color-raised: color-mix(in srgb, var(--store-fg) 2%, var(--store-bg));
   --radius-store: var(--store-radius);
   --font-heading: var(--store-font-heading);
   --font-body: var(--store-font-body);
@@ -18,27 +21,203 @@ body {
   background: var(--store-bg, #fff);
   color: var(--store-fg, #1a1a1a);
   font-family: var(--store-font-body, system-ui, sans-serif);
+  /* Shared surface tokens; presets and style switches below override them. */
+  --surface: var(--store-bg);
+  --surface-border: color-mix(in srgb, var(--store-fg) 10%, transparent);
+  --surface-blur: 0px;
+  --surface-shadow: 0 1px 2px color-mix(in srgb, var(--store-fg) 6%, transparent);
+  --btn-bg: var(--store-primary);
+  --btn-fg: var(--store-on-primary, var(--store-bg));
+  --btn-border: transparent;
+  --heading-tracking: -0.01em;
+  --heading-weight: 500;
 }
 
 h1,
 h2,
 h3 {
   font-family: var(--store-font-heading, Georgia, serif);
+  letter-spacing: var(--heading-tracking);
+  font-weight: var(--heading-weight);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--store-accent) 30%, transparent);
+}
+
+/* ---------- Style switches (set on <body> from the store theme) ---------- */
+
+body[data-surface='glass'] {
+  --surface: color-mix(in srgb, var(--store-bg) 62%, transparent);
+  --surface-border: color-mix(in srgb, var(--store-fg) 10%, transparent);
+  --surface-blur: 18px;
+  --surface-shadow:
+    0 1px 0 color-mix(in srgb, white 40%, transparent) inset,
+    0 20px 50px -20px color-mix(in srgb, var(--store-primary) 25%, transparent);
+}
+
+body[data-scheme='dark'][data-surface='glass'] {
+  --surface: color-mix(in srgb, var(--store-fg) 6%, transparent);
+  --surface-shadow:
+    0 1px 0 color-mix(in srgb, white 8%, transparent) inset,
+    0 20px 50px -20px black;
+}
+
+body[data-buttons='gradient'] {
+  --btn-bg: linear-gradient(120deg, var(--store-primary), var(--store-accent));
+  --btn-fg: #fff;
+}
+
+body[data-buttons='outline'] {
+  --btn-bg: transparent;
+  --btn-fg: var(--store-fg);
+  --btn-border: var(--store-fg);
+}
+
+body[data-preset='editorial'] {
+  --heading-tracking: -0.04em;
+  --heading-weight: 700;
+}
+
+body[data-preset='aurora'] {
+  --heading-tracking: -0.035em;
+  --heading-weight: 600;
+}
+
+body[data-preset='noir'] {
+  --heading-tracking: -0.01em;
+  --heading-weight: 400;
+}
+
+/* Fixed aurora glow behind every page for the futuristic presets. */
+body[data-preset='aurora']::before,
+body[data-preset='noir']::before {
+  content: '';
+  position: fixed;
+  inset: -20vmax;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(35vmax 35vmax at 12% 8%, color-mix(in srgb, var(--store-accent) 18%, transparent), transparent 70%),
+    radial-gradient(40vmax 40vmax at 92% 22%, color-mix(in srgb, var(--store-primary) 16%, transparent), transparent 70%),
+    radial-gradient(30vmax 30vmax at 50% 100%, color-mix(in srgb, var(--store-accent) 10%, transparent), transparent 70%);
+}
+
+body[data-preset='noir']::before {
+  opacity: 0.55;
 }
 
 /* In the components layer so utilities on the same element (w-full, py-2, border-current) win. */
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-store bg-primary px-6 py-3 text-sm font-medium tracking-wide text-bg transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-store px-6 py-3 text-sm font-semibold tracking-wide transition duration-300 disabled:cursor-not-allowed disabled:opacity-50;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    border: 1px solid var(--btn-border);
+  }
+
+  .btn:not(:disabled):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 30px -12px color-mix(in srgb, var(--store-primary) 60%, transparent);
+  }
+
+  body[data-buttons='outline'] .btn:not(:disabled):hover {
+    background: var(--store-fg);
+    color: var(--store-bg);
   }
 
   .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 rounded-store border border-fg/30 px-6 py-3 text-sm font-medium transition hover:border-fg;
+    @apply inline-flex items-center justify-center gap-2 rounded-store border border-fg/25 px-6 py-3 text-sm font-semibold transition duration-300 hover:border-fg hover:bg-fg/5;
   }
 
   .input {
-    @apply w-full rounded-store border border-line bg-bg px-4 py-3 text-sm outline-none focus:border-fg;
+    @apply w-full rounded-store border border-line bg-bg/60 px-4 py-3 text-sm outline-none transition placeholder:text-muted focus:border-accent focus:ring-4 focus:ring-accent/15;
   }
+
+  /* Frosted or solid panel depending on the store's surface style. */
+  .surface {
+    background: var(--surface);
+    border: 1px solid var(--surface-border);
+    box-shadow: var(--surface-shadow);
+    -webkit-backdrop-filter: blur(var(--surface-blur)) saturate(1.4);
+    backdrop-filter: blur(var(--surface-blur)) saturate(1.4);
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-2 rounded-store border border-line px-4 py-2 text-sm transition hover:border-fg/40;
+  }
+
+  .chip[aria-current='page'],
+  .chip[aria-pressed='true'] {
+    @apply border-fg bg-fg text-bg;
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.25em] text-accent;
+  }
+
+  .text-gradient {
+    background: linear-gradient(110deg, var(--store-primary), var(--store-accent) 60%, var(--store-primary));
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .badge-sale {
+    @apply rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider;
+    background: linear-gradient(120deg, var(--store-accent), var(--store-primary));
+    color: #fff;
+  }
+}
+
+/* Header layout follows the store's header style, so live preview can switch it instantly. */
+.site-header {
+  @apply sticky top-0 z-30;
+}
+
+.site-header-inner {
+  @apply h-20;
+}
+
+body[data-header='solid'] .site-header {
+  @apply border-b border-line;
+  background: var(--surface);
+  -webkit-backdrop-filter: blur(var(--surface-blur)) saturate(1.4);
+  backdrop-filter: blur(var(--surface-blur)) saturate(1.4);
+}
+
+body[data-header='solid'][data-surface='solid'] .site-header {
+  background: color-mix(in srgb, var(--store-bg) 92%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+body[data-header='floating'] .site-header {
+  @apply top-3 px-3 sm:top-4;
+}
+
+body[data-header='floating'] .site-header-inner {
+  @apply h-16 rounded-full px-3 sm:h-[4.5rem] sm:px-5;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--surface-shadow);
+  -webkit-backdrop-filter: blur(max(var(--surface-blur), 14px)) saturate(1.4);
+  backdrop-filter: blur(max(var(--surface-blur), 14px)) saturate(1.4);
+}
+
+body[data-header='floating'][data-surface='solid'] .site-header-inner {
+  background: color-mix(in srgb, var(--store-bg) 88%, transparent);
+}
+
+body[data-header='minimal'] .site-header {
+  background: color-mix(in srgb, var(--store-bg) 85%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+body[data-header='minimal'] .site-header-inner {
+  @apply border-b border-fg;
 }
 
 .container-store {
@@ -51,6 +230,84 @@ h3 {
     radial-gradient(60% 80% at 100% 0%, color-mix(in srgb, var(--store-accent) 14%, transparent), transparent 70%),
     radial-gradient(50% 70% at 0% 100%, color-mix(in srgb, var(--store-primary) 8%, transparent), transparent 70%),
     color-mix(in srgb, var(--store-accent) 4%, var(--store-bg));
+}
+
+body[data-preset='aurora'] .bg-tint,
+body[data-preset='noir'] .bg-tint {
+  background: transparent;
+}
+
+/* Animated glow blobs behind heroes. */
+.glow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.glow::before,
+.glow::after {
+  content: '';
+  position: absolute;
+  width: 55vmax;
+  height: 55vmax;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.45;
+}
+
+.glow::before {
+  top: -25vmax;
+  right: -15vmax;
+  background: var(--store-accent);
+}
+
+.glow::after {
+  bottom: -30vmax;
+  left: -20vmax;
+  background: var(--store-primary);
+  opacity: 0.3;
+}
+
+/* Fine noise texture that keeps gradients from banding. */
+.grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.06;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Product cards. */
+.card-media {
+  @apply relative aspect-[4/5] overflow-hidden rounded-store bg-soft;
+}
+
+body[data-cards='lift'] .card:hover .card-media,
+body[data-cards='glass'] .card:hover .card-media {
+  box-shadow: 0 24px 50px -24px color-mix(in srgb, var(--store-fg) 45%, transparent);
+}
+
+body[data-cards='glass'] .card {
+  @apply rounded-store p-2;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  -webkit-backdrop-filter: blur(var(--surface-blur));
+  backdrop-filter: blur(var(--surface-blur));
+}
+
+body[data-cards='glass'] .card-body {
+  @apply px-2 pb-2;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @keyframes rise {
@@ -66,22 +323,95 @@ h3 {
   }
 }
 
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes drift {
+  50% {
+    transform: translate(6vmax, 4vmax) scale(1.1);
+  }
+}
+
+@keyframes shine {
+  to {
+    background-position: -200% center;
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  /* Hero content fades up on load. */
-  .rise {
+  body:not([data-motion='none']) .rise {
     animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
 
-  .hero-zoom {
+  body:not([data-motion='none']) .hero-zoom {
     animation: settle 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  body:not([data-motion='none']) .marquee-track {
+    animation: marquee 30s linear infinite;
+  }
+
+  body:not([data-motion='none']) .marquee-track:hover {
+    animation-play-state: paused;
+  }
+
+  body:not([data-motion='none']) .card-media img {
+    transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.5s;
+  }
+
+  body:not([data-motion='none']) .card:hover .card-media img {
+    transform: scale(1.05);
+  }
+
+  body[data-cards='lift'] .card,
+  body[data-cards='glass'] .card {
+    transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  body[data-motion='rich'][data-cards='lift'] .card:hover,
+  body[data-motion='rich'][data-cards='glass'] .card:hover {
+    transform: translateY(-6px);
+  }
+
+  body[data-motion='rich'] .glow::before,
+  body[data-motion='rich'] .glow::after {
+    animation: drift 14s ease-in-out infinite;
+  }
+
+  body[data-motion='rich'] .glow::after {
+    animation-duration: 18s;
+    animation-direction: reverse;
+  }
+
+  body[data-motion='rich'] .text-gradient {
+    animation: shine 6s linear infinite;
   }
 
   /* Sections fade up as they scroll into view, in browsers with scroll-driven animations. */
   @supports (animation-timeline: view()) {
-    .reveal {
+    body:not([data-motion='none']) .reveal {
       animation: rise linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 60%;
     }
+  }
+}
+
+/* Second product photo fades in on hover. */
+.card-media .card-alt {
+  opacity: 0;
+}
+
+@media (hover: hover) {
+  .card:hover .card-media .card-alt {
+    opacity: 1;
   }
 }

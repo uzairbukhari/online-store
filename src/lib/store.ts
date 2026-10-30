@@ -1,22 +1,41 @@
 import 'server-only'
 
-import { headers } from 'next/headers'
+import { cookies, draftMode, headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { cache } from 'react'
 
 import config from '@payload-config'
 import type { Category, Product, Tenant } from '@/payload-types'
-import { resolveTenantByHost } from './tenant'
+import { canEditStore, resolveTenantByHost } from './tenant'
 
 export const getPayloadClient = cache(async () => getPayload({ config }))
 
+export const PREVIEW_STORE_COOKIE = 'preview-store'
+
+// The store being previewed, or null. Draft mode alone is not trusted: the cookie outlives
+// the admin session, so every request re-checks that a signed-in editor of that store is viewing.
+const getPreviewStore = cache(async (): Promise<Tenant | null> => {
+  if (!(await draftMode()).isEnabled) return null
+  const slug = (await cookies()).get(PREVIEW_STORE_COOKIE)?.value
+  if (!slug) return null
+  const payload = await getPayloadClient()
+  const { user } = await payload.auth({ headers: await headers() })
+  if (!user) return null
+  const { docs } = await payload.find({ collection: 'tenants', where: { slug: { equals: slug } }, limit: 1, depth: 1 })
+  return docs[0] && canEditStore(user, docs[0].id) ? docs[0] : null
+})
+
+export const isPreview = cache(async () => Boolean(await getPreviewStore()))
+
 // The store for the current request, resolved from the Host header.
+// In admin live preview, the store being edited is used instead.
 export const getStore = cache(async (): Promise<Tenant | null> => {
   // Read the request first so Next.js treats store pages as dynamic before any DB access.
   const host = (await headers()).get('host')
-  const payload = await getPayloadClient()
-  return resolveTenantByHost(payload, host)
+  const preview = await getPreviewStore()
+  if (preview) return preview
+  return resolveTenantByHost(await getPayloadClient(), host)
 })
 
 export const requireStore = async (): Promise<Tenant> => {
@@ -88,12 +107,25 @@ export const getProductBySlug = async (tenantId: number, slug: string): Promise<
 
 export const getPage = async (tenantId: number, slug: string) => {
   const payload = await getPayloadClient()
-  const { docs } = await payload.find({
-    collection: 'pages',
-    where: { and: [{ tenant: { equals: tenantId } }, { slug: { equals: slug } }] },
-    limit: 1,
-    depth: 2,
-  })
-  return docs[0] ?? null
+  const find = async (draft: boolean) => {
+    const { docs } = await payload.find({
+      collection: 'pages',
+      where: {
+        and: [
+          { tenant: { equals: tenantId } },
+          { slug: { equals: slug } },
+          ...(draft ? [] : [{ _status: { equals: 'published' } }]),
+        ],
+      },
+      draft,
+      limit: 1,
+      depth: 2,
+    })
+    return docs[0] ?? null
+  }
+  // In preview, show the latest draft. Pages created before drafts existed have no versions yet.
+  // Drafts only for the store a verified editor is previewing.
+  const draft = (await getPreviewStore())?.id === tenantId
+  return (draft && (await find(true))) || find(false)
 }
 

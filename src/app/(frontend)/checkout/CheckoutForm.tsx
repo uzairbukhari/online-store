@@ -19,8 +19,8 @@ export function CheckoutForm({ defaultCountry }: { defaultCountry: string }) {
   if (!ready) return null
   if (!items.length) {
     return (
-      <div className="py-20 text-center">
-        <p className="text-muted">Your cart is empty.</p>
+      <div className="surface mx-auto max-w-md rounded-store px-6 py-16 text-center">
+        <p className="font-heading text-2xl">Your cart is empty</p>
         <Link href="/products" className="btn mt-6">
           Continue shopping
         </Link>
@@ -55,8 +55,8 @@ export function CheckoutForm({ defaultCountry }: { defaultCountry: string }) {
 
   return (
     <form action={onSubmit} className="grid gap-10 lg:grid-cols-[1fr_380px]">
-      <div className="space-y-4">
-        <h2 className="text-xl">Delivery details</h2>
+      <div className="surface h-fit space-y-4 rounded-store p-5 sm:p-8">
+        <h2 className="text-2xl">Delivery details</h2>
         <input className="input" name="customerName" placeholder="Full name" autoComplete="name" required />
         <div className="grid gap-4 sm:grid-cols-2">
           <input className="input" name="phone" type="tel" placeholder="Phone number" autoComplete="tel" required />
@@ -69,13 +69,18 @@ export function CheckoutForm({ defaultCountry }: { defaultCountry: string }) {
         </div>
         <textarea className="input" name="notes" rows={2} placeholder="Delivery notes (optional)" />
 
-        <div className="rounded-store border border-fg p-4">
+        <div className="flex items-start gap-4 rounded-store border border-accent/50 bg-accent/5 p-4">
+          <span aria-hidden className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-accent">
+            <span className="size-2 rounded-full bg-accent" />
+          </span>
+          <div>
           <p className="font-medium">Cash on delivery</p>
           <p className="text-sm text-muted">Pay in cash when your order arrives. We will call to confirm.</p>
+          </div>
         </div>
       </div>
 
-      <aside className="h-fit space-y-5 rounded-store bg-soft p-6">
+      <aside className="surface h-fit space-y-5 rounded-store p-6 lg:sticky lg:top-28">
         <h2 className="text-xl">Order summary</h2>
         <ul className="space-y-3 text-sm">
           {items.map((item) => (

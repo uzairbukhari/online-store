@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { AddToCart } from '@/components/AddToCart'
+import { FeatureIcon } from '@/components/FeatureIcon'
 import { ProductColorProvider } from '@/components/ProductColor'
 import { ProductGallery } from '@/components/ProductGallery'
 import { formatMoney } from '@/lib/money'
@@ -68,9 +69,10 @@ export default async function ProductPage({ params }: Props) {
             colorImages={colorImages}
           />
 
-          <div className="lg:sticky lg:top-24 lg:self-start">
-            <h1 className="text-3xl sm:text-4xl">{product.title}</h1>
-            <p className="mt-3 text-xl">
+          <div className="surface rounded-store p-5 sm:p-8 lg:sticky lg:top-28 lg:self-start">
+            {category && <p className="eyebrow mb-3">{category.title}</p>}
+            <h1 className="text-4xl leading-[1.05] sm:text-5xl">{product.title}</h1>
+            <p className="mt-4 text-2xl font-medium">
               <span className={onSale ? 'text-accent' : ''}>{money(product.price)}</span>
               {onSale && (
                 <span className="ml-3 text-base text-muted line-through">
@@ -101,9 +103,20 @@ export default async function ProductPage({ params }: Props) {
               />
             </div>
 
-            <p className="mt-6 rounded-store bg-soft px-4 py-3 text-sm">
-              Pay with cash when your order arrives.
-            </p>
+            <ul className="mt-6 grid grid-cols-3 gap-2 text-center text-xs">
+              {[
+                { icon: 'cash', label: 'Cash on delivery' },
+                { icon: 'truck', label: 'Nationwide delivery' },
+                { icon: 'shield', label: 'Checked before dispatch' },
+              ].map((item) => (
+                <li key={item.icon} className="flex flex-col items-center gap-1.5 rounded-store bg-fg/[0.03] px-2 py-3">
+                  <span className="text-accent">
+                    <FeatureIcon name={item.icon} />
+                  </span>
+                  {item.label}
+                </li>
+              ))}
+            </ul>
 
             {product.description && (
               <div className="mt-8 space-y-4 leading-relaxed text-fg/80">

@@ -1,3 +1,4 @@
+import type { PresetName } from '@/lib/theme'
 import type { Tenant } from '@/payload-types'
 
 // Demo data for the four stores. Products have no images; add them later (e.g. via Claude MCP).
@@ -18,6 +19,8 @@ export type SeedStore = {
   name: string
   slug: string
   tagline: string
+  // Style preset; its colors and fonts replace `theme` when set.
+  preset?: PresetName
   theme: {
     primaryColor: string
     accentColor: string
@@ -38,6 +41,7 @@ export const seedStores: SeedStore[] = [
   {
     name: 'Maison Dress',
     slug: 'dresses',
+    preset: 'aurora',
     tagline: 'Dresses for every occasion',
     theme: {
       primaryColor: '#2b1d24',
@@ -95,6 +99,7 @@ export const seedStores: SeedStore[] = [
   {
     name: 'Carry & Co',
     slug: 'bags',
+    preset: 'noir',
     tagline: 'Bags made to carry your day',
     theme: {
       primaryColor: '#3b2a1e',
@@ -145,6 +150,7 @@ export const seedStores: SeedStore[] = [
   {
     name: 'Step Studio',
     slug: 'shoes',
+    preset: 'editorial',
     tagline: 'Comfort that walks with you',
     theme: {
       primaryColor: '#111111',
