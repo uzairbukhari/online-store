@@ -44,6 +44,10 @@ const dirname = path.dirname(filename)
 export default buildConfig({
   admin: {
     user: Users.slug,
+    components: {
+      // Google sign-in: the only way into the admin on the live site (see src/lib/googleAuth.ts).
+      afterLogin: ['/components/admin/GoogleSignIn#GoogleSignIn'],
+    },
     importMap: {
       baseDir: path.resolve(dirname),
     },
