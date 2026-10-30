@@ -40,9 +40,18 @@ describe('Google sign-in', () => {
   const request = new Request('https://shop.example/next/auth/google/callback?code=c')
   const good = { iss: 'https://accounts.google.com', aud: 'client-123', exp: Date.now() / 1000 + 60, email_verified: true }
 
-  it('accepts a valid Google ID token', async () => {
-    stubToken({ ...good, email: 'Admin@Example.com' })
+  it('accepts Workspace and Gmail accounts', async () => {
+    stubToken({ ...good, email: 'Admin@Example.com', hd: 'example.com' })
     expect(await exchangeCodeForEmail({ code: 'c', request })).toBe('admin@example.com')
+    stubToken({ ...good, email: 'someone@gmail.com' })
+    expect(await exchangeCodeForEmail({ code: 'c', request })).toBe('someone@gmail.com')
+  })
+
+  it('rejects outside addresses Google does not own', async () => {
+    stubToken({ ...good, email: 'admin@example.com' })
+    expect(await exchangeCodeForEmail({ code: 'c', request })).toBeNull()
+    stubToken({ ...good, email: 'admin@example.com', hd: 'other.com' })
+    expect(await exchangeCodeForEmail({ code: 'c', request })).toBeNull()
   })
 
   it.each([
@@ -51,7 +60,7 @@ describe('Google sign-in', () => {
     ['an expired token', { exp: Date.now() / 1000 - 60 }],
     ['a foreign issuer', { iss: 'https://evil.example' }],
   ])('rejects a token for %s', async (_, override) => {
-    stubToken({ ...good, email: 'admin@example.com', ...override })
+    stubToken({ ...good, email: 'admin@example.com', hd: 'example.com', ...override })
     expect(await exchangeCodeForEmail({ code: 'c', request })).toBeNull()
   })
 })

@@ -34,7 +34,7 @@ export const googleAuthorizeUrl = ({ clientId, redirect, state }: { clientId: st
   return url.toString()
 }
 
-type IdTokenClaims = { iss?: string; aud?: string; exp?: number; email?: string; email_verified?: boolean }
+type IdTokenClaims = { iss?: string; aud?: string; exp?: number; email?: string; email_verified?: boolean; hd?: string }
 
 const decodeJwtPayload = (token: string): IdTokenClaims => {
   const part = token.split('.')[1] ?? ''
@@ -67,7 +67,12 @@ export const exchangeCodeForEmail = async ({ code, request }: { code: string; re
   const validIssuer = claims.iss === 'https://accounts.google.com' || claims.iss === 'accounts.google.com'
   const fresh = typeof claims.exp === 'number' && claims.exp * 1000 > Date.now()
   if (!validIssuer || claims.aud !== config.clientId || !fresh || claims.email_verified !== true || !claims.email) return null
-  return claims.email.toLowerCase()
+  const email = claims.email.toLowerCase()
+  // Google only owns the address for Gmail and Google Workspace domains (hd = the email's domain).
+  // A personal Google account registered with some other address cannot prove that address.
+  const domain = email.split('@')[1]
+  const authoritative = domain === 'gmail.com' || (typeof claims.hd === 'string' && claims.hd.toLowerCase() === domain)
+  return authoritative ? email : null
 }
 
 // Starts a normal Payload session for the user, exactly like a password login would,
