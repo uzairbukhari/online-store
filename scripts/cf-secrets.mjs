@@ -15,6 +15,8 @@ const KEYS = [
   'RESEND_API_KEY',
   'EMAIL_FROM',
   'EMAIL_FROM_NAME',
+  'GOOGLE_CLIENT_ID',
+  'GOOGLE_CLIENT_SECRET',
 ]
 
 const secrets = Object.fromEntries(KEYS.filter((key) => process.env[key]).map((key) => [key, process.env[key]]))
