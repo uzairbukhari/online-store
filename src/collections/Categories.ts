@@ -6,6 +6,7 @@ import { autoSlug } from '@/hooks/slugify'
 export const Categories: CollectionConfig = {
   slug: 'categories',
   admin: {
+    group: 'Sell',
     useAsTitle: 'title',
     defaultColumns: ['title', 'slug'],
     description: 'Product categories within a store, e.g. "Maxi Dresses", "Sunglasses".',

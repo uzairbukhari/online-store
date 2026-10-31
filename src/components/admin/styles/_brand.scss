@@ -1,0 +1,31 @@
+.counter-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.counter-logo__word {
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 1;
+  color: var(--theme-text);
+}
+
+.counter-store-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 calc(var(--base) * 0.75);
+  padding: 10px 12px;
+  border-radius: var(--style-radius-m);
+  background: var(--counter-accent-soft);
+  color: var(--counter-accent);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s;
+
+  &:hover {
+    background: color-mix(in srgb, var(--counter-accent) 18%, transparent);
+  }
+}

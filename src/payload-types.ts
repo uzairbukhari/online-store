@@ -68,13 +68,13 @@ export interface Config {
   };
   blocks: {};
   collections: {
-    tenants: Tenant;
-    users: User;
+    orders: Order;
     products: Product;
     categories: Category;
-    orders: Order;
     pages: Page;
     media: Media;
+    tenants: Tenant;
+    users: User;
     'payload-mcp-api-keys': PayloadMcpApiKey;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -83,13 +83,13 @@ export interface Config {
   };
   collectionsJoins: {};
   collectionsSelect: {
-    tenants: TenantsSelect<false> | TenantsSelect<true>;
-    users: UsersSelect<false> | UsersSelect<true>;
+    orders: OrdersSelect<false> | OrdersSelect<true>;
     products: ProductsSelect<false> | ProductsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
-    orders: OrdersSelect<false> | OrdersSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    tenants: TenantsSelect<false> | TenantsSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
     'payload-mcp-api-keys': PayloadMcpApiKeysSelect<false> | PayloadMcpApiKeysSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -147,6 +147,47 @@ export interface PayloadMcpApiKeyAuthOperations {
     email: string;
     password: string;
   };
+}
+/**
+ * Cash on delivery orders. Open one to confirm, ship or cancel it.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders".
+ */
+export interface Order {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  orderNumber: string;
+  accessToken: string;
+  /**
+   * Or use the buttons on the receipt.
+   */
+  status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
+  paymentMethod: 'cod';
+  customerName: string;
+  phone: string;
+  email?: string | null;
+  address: string;
+  city: string;
+  country: string;
+  notes?: string | null;
+  items: {
+    product?: (number | null) | Product;
+    title: string;
+    size?: string | null;
+    color?: string | null;
+    unitPrice: number;
+    quantity: number;
+    lineTotal: number;
+    id?: string | null;
+  }[];
+  subtotal: number;
+  shippingFee: number;
+  codFee: number;
+  total: number;
+  currency: string;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -280,7 +321,6 @@ export interface Media {
    * Short description of the image for accessibility and SEO
    */
   alt: string;
-  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -312,39 +352,8 @@ export interface Media {
   };
 }
 /**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  roles?: ('super-admin' | 'store-admin')[] | null;
-  tenants?:
-    | {
-        tenant: number | Tenant;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
-}
-/**
+ * Everything you sell. Only published products show in the store.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "products".
  */
@@ -353,25 +362,13 @@ export interface Product {
   tenant?: (number | null) | Tenant;
   title: string;
   /**
-   * URL part. Generated from the title when left empty.
-   */
-  slug?: string | null;
-  /**
-   * Only published products appear in the store.
-   */
-  status: 'draft' | 'published';
-  /**
-   * Show on the home page featured grid.
-   */
-  featured?: boolean | null;
-  /**
-   * ID of a category in the same store.
-   */
-  category?: (number | null) | Category;
-  /**
    * Plain text. Blank lines separate paragraphs.
    */
   description?: string | null;
+  /**
+   * Product photos (media IDs). The first photo is the main one.
+   */
+  images?: (number | Media)[] | null;
   /**
    * Selling price in the store's currency, e.g. 4999
    */
@@ -384,11 +381,10 @@ export interface Product {
    * Units available. Leave empty for unlimited.
    */
   stock?: number | null;
-  sku?: string | null;
   /**
-   * Media IDs. First image is the main photo.
+   * Your own stock code (optional)
    */
-  images?: (number | Media)[] | null;
+  sku?: string | null;
   /**
    * Size choices shown to the shopper, e.g. S, M, L or EU 38, EU 39
    */
@@ -409,7 +405,7 @@ export interface Product {
          */
         hex?: string | null;
         /**
-         * Optional media ID of a photo in this color. Shown first when the shopper picks it.
+         * Optional photo (media ID) in this color. Shown first when the shopper picks it.
          */
         image?: (number | null) | Media;
         id?: string | null;
@@ -425,6 +421,22 @@ export interface Product {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Only published products appear in the store.
+   */
+  status: 'draft' | 'published';
+  /**
+   * Show on the home page featured grid.
+   */
+  featured?: boolean | null;
+  /**
+   * Category (ID) in the same store.
+   */
+  category?: (number | null) | Category;
+  /**
+   * URL part. Generated from the title when left empty.
+   */
+  slug?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -444,42 +456,6 @@ export interface Category {
   slug?: string | null;
   description?: string | null;
   image?: (number | null) | Media;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "orders".
- */
-export interface Order {
-  id: number;
-  tenant?: (number | null) | Tenant;
-  orderNumber: string;
-  accessToken: string;
-  status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
-  paymentMethod: 'cod';
-  customerName: string;
-  phone: string;
-  email?: string | null;
-  address: string;
-  city: string;
-  country: string;
-  notes?: string | null;
-  items: {
-    product?: (number | null) | Product;
-    title: string;
-    size?: string | null;
-    color?: string | null;
-    unitPrice: number;
-    quantity: number;
-    lineTotal: number;
-    id?: string | null;
-  }[];
-  subtotal: number;
-  shippingFee: number;
-  codFee: number;
-  total: number;
-  currency: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -640,6 +616,39 @@ export interface TextBlock {
   blockType: 'text';
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  roles?: ('super-admin' | 'store-admin')[] | null;
+  tenants?:
+    | {
+        tenant: number | Tenant;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
+}
+/**
  * API keys control which collections, resources, tools, and prompts MCP clients can access
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -764,12 +773,8 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
-        relationTo: 'tenants';
-        value: number | Tenant;
-      } | null)
-    | ({
-        relationTo: 'users';
-        value: number | User;
+        relationTo: 'orders';
+        value: number | Order;
       } | null)
     | ({
         relationTo: 'products';
@@ -780,16 +785,20 @@ export interface PayloadLockedDocument {
         value: number | Category;
       } | null)
     | ({
-        relationTo: 'orders';
-        value: number | Order;
-      } | null)
-    | ({
         relationTo: 'pages';
         value: number | Page;
       } | null)
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'tenants';
+        value: number | Tenant;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
       } | null)
     | ({
         relationTo: 'payload-mcp-api-keys';
@@ -849,141 +858,6 @@ export interface PayloadMigration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "tenants_select".
- */
-export interface TenantsSelect<T extends boolean = true> {
-  name?: T;
-  slug?: T;
-  tagline?: T;
-  logo?: T;
-  icon?: T;
-  announcement?: T;
-  announcementHref?: T;
-  domains?:
-    | T
-    | {
-        domain?: T;
-        id?: T;
-      };
-  preset?: T;
-  primaryColor?: T;
-  accentColor?: T;
-  backgroundColor?: T;
-  textColor?: T;
-  headingFont?: T;
-  bodyFont?: T;
-  radius?: T;
-  surface?: T;
-  headerStyle?: T;
-  buttonStyle?: T;
-  cardStyle?: T;
-  motion?: T;
-  socials?:
-    | T
-    | {
-        platform?: T;
-        url?: T;
-        id?: T;
-      };
-  whatsappButton?: T;
-  whatsappNumber?: T;
-  whatsappMessage?: T;
-  currency?: T;
-  locale?: T;
-  codEnabled?: T;
-  codFee?: T;
-  shippingFee?: T;
-  freeShippingThreshold?: T;
-  notificationEmail?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users_select".
- */
-export interface UsersSelect<T extends boolean = true> {
-  roles?: T;
-  tenants?:
-    | T
-    | {
-        tenant?: T;
-        id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  resetPasswordRequestedAt?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
-    | T
-    | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "products_select".
- */
-export interface ProductsSelect<T extends boolean = true> {
-  tenant?: T;
-  title?: T;
-  slug?: T;
-  status?: T;
-  featured?: T;
-  category?: T;
-  description?: T;
-  price?: T;
-  compareAtPrice?: T;
-  stock?: T;
-  sku?: T;
-  images?: T;
-  sizes?:
-    | T
-    | {
-        value?: T;
-        id?: T;
-      };
-  colors?:
-    | T
-    | {
-        name?: T;
-        hex?: T;
-        image?: T;
-        id?: T;
-      };
-  attributes?:
-    | T
-    | {
-        name?: T;
-        value?: T;
-        id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories_select".
- */
-export interface CategoriesSelect<T extends boolean = true> {
-  tenant?: T;
-  title?: T;
-  slug?: T;
-  description?: T;
-  image?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders_select".
  */
 export interface OrdersSelect<T extends boolean = true> {
@@ -1016,6 +890,60 @@ export interface OrdersSelect<T extends boolean = true> {
   codFee?: T;
   total?: T;
   currency?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "products_select".
+ */
+export interface ProductsSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  description?: T;
+  images?: T;
+  price?: T;
+  compareAtPrice?: T;
+  stock?: T;
+  sku?: T;
+  sizes?:
+    | T
+    | {
+        value?: T;
+        id?: T;
+      };
+  colors?:
+    | T
+    | {
+        name?: T;
+        hex?: T;
+        image?: T;
+        id?: T;
+      };
+  attributes?:
+    | T
+    | {
+        name?: T;
+        value?: T;
+        id?: T;
+      };
+  status?: T;
+  featured?: T;
+  category?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories_select".
+ */
+export interface CategoriesSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  slug?: T;
+  description?: T;
+  image?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1164,7 +1092,6 @@ export interface TextBlockSelect<T extends boolean = true> {
 export interface MediaSelect<T extends boolean = true> {
   tenant?: T;
   alt?: T;
-  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -1199,6 +1126,87 @@ export interface MediaSelect<T extends boolean = true> {
               filesize?: T;
               filename?: T;
             };
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tenants_select".
+ */
+export interface TenantsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  tagline?: T;
+  logo?: T;
+  icon?: T;
+  announcement?: T;
+  announcementHref?: T;
+  domains?:
+    | T
+    | {
+        domain?: T;
+        id?: T;
+      };
+  preset?: T;
+  primaryColor?: T;
+  accentColor?: T;
+  backgroundColor?: T;
+  textColor?: T;
+  headingFont?: T;
+  bodyFont?: T;
+  radius?: T;
+  surface?: T;
+  headerStyle?: T;
+  buttonStyle?: T;
+  cardStyle?: T;
+  motion?: T;
+  socials?:
+    | T
+    | {
+        platform?: T;
+        url?: T;
+        id?: T;
+      };
+  whatsappButton?: T;
+  whatsappNumber?: T;
+  whatsappMessage?: T;
+  currency?: T;
+  locale?: T;
+  codEnabled?: T;
+  codFee?: T;
+  shippingFee?: T;
+  freeShippingThreshold?: T;
+  notificationEmail?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users_select".
+ */
+export interface UsersSelect<T extends boolean = true> {
+  roles?: T;
+  tenants?:
+    | T
+    | {
+        tenant?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
       };
 }
 /**

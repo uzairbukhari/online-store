@@ -9,6 +9,7 @@ import type { Tenant } from '@/payload-types'
 export const Pages: CollectionConfig = {
   slug: 'pages',
   admin: {
+    group: 'Storefront',
     useAsTitle: 'title',
     defaultColumns: ['title', 'slug', '_status', 'updatedAt'],
     // Edits autosave as a draft and the preview re-renders the real page; shoppers only see published versions.

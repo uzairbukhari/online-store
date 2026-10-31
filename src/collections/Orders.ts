@@ -1,22 +1,51 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, FieldAccess } from 'payload'
 
-import { isLoggedIn } from '@/access/roles'
+import { isLoggedIn, superAdminOnly } from '@/access/roles'
+import { restockOnCancel } from '@/hooks/restockOnCancel'
+
+const CELLS = '/components/admin/cells'
+
+// What the shopper ordered and paid is fixed at checkout; only fulfilment details change after.
+const fixedAtCheckout: { update: FieldAccess } = { update: () => false }
 
 // Orders are only created by the checkout server action (overrideAccess), never via the API.
 export const Orders: CollectionConfig = {
   slug: 'orders',
   admin: {
+    group: 'Sell',
     useAsTitle: 'orderNumber',
-    defaultColumns: ['orderNumber', 'customerName', 'total', 'status', 'createdAt'],
+    defaultColumns: ['orderNumber', 'status', 'customerName', 'city', 'total', 'createdAt'],
+    listSearchableFields: ['orderNumber', 'customerName', 'phone', 'email', 'city'],
+    description: 'Cash on delivery orders. Open one to confirm, ship or cancel it.',
   },
   access: {
     create: () => false,
-    delete: isLoggedIn,
+    delete: superAdminOnly,
     read: isLoggedIn,
     update: isLoggedIn,
   },
+  hooks: {
+    beforeChange: [restockOnCancel],
+  },
   fields: [
-    { name: 'orderNumber', type: 'text', required: true, unique: true, index: true },
+    {
+      name: 'summary',
+      type: 'ui',
+      admin: {
+        disableListColumn: true,
+        components: { Field: '/components/admin/orders/OrderSummary#OrderSummary' },
+      },
+    },
+    {
+      name: 'orderNumber',
+      type: 'text',
+      required: true,
+      unique: true,
+      index: true,
+      access: fixedAtCheckout,
+      // Shown in the receipt header; kept as a list column and search field only.
+      admin: { position: 'sidebar', readOnly: true, components: { Field: false } },
+    },
     {
       name: 'accessToken',
       type: 'text',
@@ -34,7 +63,11 @@ export const Orders: CollectionConfig = {
         label: value[0].toUpperCase() + value.slice(1),
         value,
       })),
-      admin: { position: 'sidebar' },
+      admin: {
+        position: 'sidebar',
+        description: 'Or use the buttons on the receipt.',
+        components: { Cell: `${CELLS}#StatusCell` },
+      },
     },
     {
       name: 'paymentMethod',
@@ -42,11 +75,13 @@ export const Orders: CollectionConfig = {
       required: true,
       defaultValue: 'cod',
       options: [{ label: 'Cash on delivery', value: 'cod' }],
-      admin: { position: 'sidebar' },
+      access: fixedAtCheckout,
+      admin: { position: 'sidebar', components: { Field: false } },
     },
     {
       type: 'collapsible',
-      label: 'Customer',
+      label: 'Edit delivery details',
+      admin: { initCollapsed: true, description: 'Fix a typo in the address or phone number.' },
       fields: [
         {
           type: 'row',
@@ -68,38 +103,52 @@ export const Orders: CollectionConfig = {
       ],
     },
     {
-      name: 'items',
-      type: 'array',
-      required: true,
-      minRows: 1,
+      type: 'collapsible',
+      label: 'Order record',
+      admin: { initCollapsed: true, description: 'Items and amounts as placed at checkout. Read only.' },
       fields: [
-        { name: 'product', type: 'relationship', relationTo: 'products' },
         {
-          type: 'row',
+          name: 'items',
+          type: 'array',
+          required: true,
+          minRows: 1,
+          access: fixedAtCheckout,
           fields: [
-            { name: 'title', type: 'text', required: true },
-            { name: 'size', type: 'text' },
-            { name: 'color', type: 'text' },
+            { name: 'product', type: 'relationship', relationTo: 'products' },
+            {
+              type: 'row',
+              fields: [
+                { name: 'title', type: 'text', required: true },
+                { name: 'size', type: 'text' },
+                { name: 'color', type: 'text' },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                { name: 'unitPrice', type: 'number', required: true },
+                { name: 'quantity', type: 'number', required: true, min: 1 },
+                { name: 'lineTotal', type: 'number', required: true },
+              ],
+            },
           ],
         },
         {
           type: 'row',
           fields: [
-            { name: 'unitPrice', type: 'number', required: true },
-            { name: 'quantity', type: 'number', required: true, min: 1 },
-            { name: 'lineTotal', type: 'number', required: true },
+            { name: 'subtotal', type: 'number', required: true, access: fixedAtCheckout },
+            { name: 'shippingFee', type: 'number', required: true, access: fixedAtCheckout },
+            { name: 'codFee', type: 'number', required: true, access: fixedAtCheckout },
+            {
+              name: 'total',
+              type: 'number',
+              required: true,
+              access: fixedAtCheckout,
+              admin: { components: { Cell: `${CELLS}#OrderMoneyCell` } },
+            },
+            { name: 'currency', type: 'text', required: true, access: fixedAtCheckout },
           ],
         },
-      ],
-    },
-    {
-      type: 'row',
-      fields: [
-        { name: 'subtotal', type: 'number', required: true },
-        { name: 'shippingFee', type: 'number', required: true },
-        { name: 'codFee', type: 'number', required: true },
-        { name: 'total', type: 'number', required: true },
-        { name: 'currency', type: 'text', required: true },
       ],
     },
   ],

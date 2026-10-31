@@ -4,6 +4,7 @@ import { FieldDescription, FieldError, FieldLabel, useField } from '@payloadcms/
 import type { SelectFieldClientComponent } from 'payload'
 
 import { RADII } from '@/lib/theme'
+import { useRadioKeys } from './hooks/useRadioKeys'
 
 // Small drawing of what each option looks like, so admins pick visually instead of from a dropdown.
 const glyph = (field: string, value: string) => {
@@ -89,12 +90,23 @@ export const ChoiceField: SelectFieldClientComponent = ({ field, path: pathFromP
     typeof option === 'string' ? { label: option, value: option } : option,
   )
 
+  const { onKeyDown, tabIndexFor } = useRadioKeys(
+    options.map((option) => option.value),
+    value,
+    (next) => !readOnly && setValue(next),
+  )
+
   return (
     <div className="field-type" style={{ marginBottom: 'var(--base)' }}>
       <FieldLabel label={field.label ?? field.name} path={path} required={field.required} />
       <FieldError path={path} showError={showError} message={errorMessage} />
-      <div role="radiogroup" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        {options.map((option) => {
+      <div
+        role="radiogroup"
+        aria-label={typeof field.label === 'string' ? field.label : field.name}
+        className="counter-choices"
+        onKeyDown={onKeyDown}
+      >
+        {options.map((option, index) => {
           const active = value === option.value
           return (
             <button
@@ -102,28 +114,12 @@ export const ChoiceField: SelectFieldClientComponent = ({ field, path: pathFromP
               type="button"
               role="radio"
               aria-checked={active}
+              tabIndex={tabIndexFor(index)}
               disabled={readOnly}
               onClick={() => setValue(option.value)}
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                minWidth: 84,
-                minHeight: 64,
-                padding: '8px 12px',
-                cursor: readOnly ? 'default' : 'pointer',
-                borderRadius: 8,
-                fontSize: 12,
-                color: active ? 'var(--theme-text)' : 'var(--theme-elevation-600)',
-                background: active ? 'var(--theme-elevation-50)' : 'var(--theme-elevation-0)',
-                border: active ? '2px solid var(--theme-success-500)' : '1px solid var(--theme-elevation-150)',
-              }}
+              className="counter-choice"
             >
-              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 24 }}>
-                {glyph(field.name, option.value)}
-              </span>
+              <span className="counter-choice__glyph">{glyph(field.name, option.value)}</span>
               {typeof option.label === 'string' ? option.label : option.value}
             </button>
           )

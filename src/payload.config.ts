@@ -44,15 +44,29 @@ const dirname = path.dirname(filename)
 export default buildConfig({
   admin: {
     user: Users.slug,
+    meta: {
+      titleSuffix: ' · Store admin',
+    },
     components: {
+      graphics: {
+        Icon: '/components/admin/Brand#AdminIcon',
+        Logo: '/components/admin/Brand#AdminLogo',
+      },
+      beforeLogin: ['/components/admin/LoginIntro#LoginIntro'],
       // Google sign-in: the only way into the admin on the live site (see src/lib/googleAuth.ts).
       afterLogin: ['/components/admin/GoogleSignIn#GoogleSignIn'],
+      beforeNavLinks: ['/components/admin/ViewStoreLink#ViewStoreLink'],
+      views: {
+        // "Today": orders to confirm, low stock and quick actions instead of a list of collections.
+        dashboard: { Component: '/components/admin/dashboard/TodayDashboard#TodayDashboard' },
+      },
     },
     importMap: {
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Tenants, Users, Products, Categories, Orders, Pages, Media],
+  // Order sets the sidebar: Sell first, then Storefront, then Team.
+  collections: [Orders, Products, Categories, Pages, Media, Tenants, Users],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {

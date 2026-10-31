@@ -5,6 +5,11 @@ import { isCloudflareWorker } from '@/lib/runtime'
 
 export const Media: CollectionConfig = {
   slug: 'media',
+  admin: {
+    group: 'Storefront',
+    useAsTitle: 'alt',
+    defaultColumns: ['filename', 'alt', 'updatedAt'],
+  },
   access: {
     read: () => true,
   },

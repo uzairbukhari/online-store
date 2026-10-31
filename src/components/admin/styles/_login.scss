@@ -1,0 +1,91 @@
+.template-minimal--width-normal,
+.template-minimal {
+  background:
+    radial-gradient(1000px 480px at 15% -10%, var(--counter-accent-soft), transparent 60%),
+    var(--theme-bg);
+}
+
+.counter-login-intro {
+  margin: 0 0 var(--base);
+  text-align: center;
+
+  h1 {
+    margin: 0 0 6px;
+    font-family: var(--font-display);
+    font-size: 34px;
+    font-weight: 400;
+    line-height: 1.1;
+  }
+  p {
+    margin: 0;
+    color: var(--theme-elevation-550);
+  }
+}
+
+.counter-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: 999px;
+  background: var(--counter-card);
+  color: var(--theme-text);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+
+  &:hover {
+    border-color: var(--theme-elevation-400);
+    box-shadow: var(--counter-shadow);
+  }
+
+  &--primary {
+    border-color: var(--counter-accent);
+    background: var(--counter-accent);
+    color: var(--counter-on-accent);
+
+    svg {
+      box-sizing: content-box;
+      padding: 3px;
+      border-radius: 50%;
+      background: #fff;
+    }
+  }
+}
+
+.counter-google-note {
+  margin: 0 0 12px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--theme-elevation-500);
+}
+
+.counter-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: calc(var(--base) * 0.8) 0;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--theme-elevation-450);
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--theme-elevation-150);
+  }
+}
+
+// On the live site only Google works, so the password form is hidden there.
+.login__form:has(~ .counter-google-only) {
+  display: none;
+}

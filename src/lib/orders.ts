@@ -1,6 +1,6 @@
 import { sql } from '@payloadcms/db-postgres/drizzle'
 import crypto from 'crypto'
-import type { Payload } from 'payload'
+import type { Payload, PayloadRequest } from 'payload'
 
 import type { Media, Order, Product, Tenant } from '@/payload-types'
 import { formatMoney, roundMoney } from './money'
@@ -171,8 +171,15 @@ export const placeCodOrder = async ({
   return order
 }
 
-const stockChange = async (payload: Payload, id: number, delta: number) => {
-  const db = payload.db.drizzle
+// Inside a hook, stock moves with the surrounding write: same transaction, same rollback.
+const dbFor = async (payload: Payload, req?: PayloadRequest) => {
+  const transactionID = req?.transactionID ? await req.transactionID : null
+  const session = transactionID ? (payload.db.sessions?.[transactionID]?.db as typeof payload.db.drizzle | undefined) : undefined
+  return session || payload.db.drizzle
+}
+
+const stockChange = async (payload: Payload, id: number, delta: number, req?: PayloadRequest) => {
+  const db = await dbFor(payload, req)
   // Single conditional UPDATE: concurrent orders cannot both take the last unit.
   const result = (await db.execute(
     sql`UPDATE products SET stock = stock + ${delta} WHERE id = ${id} AND stock IS NOT NULL AND stock + ${delta} >= 0 RETURNING stock`,
@@ -181,14 +188,19 @@ const stockChange = async (payload: Payload, id: number, delta: number) => {
 }
 
 // Takes stock for every tracked product, or none of it. Untracked (empty) stock is unlimited.
-const reserveStock = async (payload: Payload, products: Map<number, Product>, quantities: Map<number, number>) => {
+const reserveStock = async (
+  payload: Payload,
+  products: Map<number, Product>,
+  quantities: Map<number, number>,
+  req?: PayloadRequest,
+) => {
   const reserved: [number, number][] = []
   for (const [id, qty] of quantities) {
     const product = products.get(id)!
     if (typeof product.stock !== 'number') continue
-    if (!(await stockChange(payload, id, -qty))) {
-      await releaseStock(payload, reserved)
-      const { stock } = await payload.findByID({ collection: 'products', id, depth: 0 })
+    if (!(await stockChange(payload, id, -qty, req))) {
+      await releaseStock(payload, reserved, req)
+      const { stock } = await payload.findByID({ collection: 'products', id, depth: 0, req })
       throw new OrderError(stock ? `Only ${stock} of ${product.title} left` : `${product.title} is sold out`)
     }
     reserved.push([id, qty])
@@ -196,8 +208,39 @@ const reserveStock = async (payload: Payload, products: Map<number, Product>, qu
   return reserved
 }
 
-const releaseStock = async (payload: Payload, reserved: [number, number][]) => {
-  for (const [id, qty] of reserved) await stockChange(payload, id, qty)
+const releaseStock = async (payload: Payload, reserved: [number, number][], req?: PayloadRequest) => {
+  for (const [id, qty] of reserved) await stockChange(payload, id, qty, req)
+}
+
+const quantitiesOf = (items: Order['items']) => {
+  const quantities = new Map<number, number>()
+  for (const item of items ?? []) {
+    const id = typeof item.product === 'object' ? item.product?.id : item.product
+    if (id) quantities.set(id, (quantities.get(id) ?? 0) + item.quantity)
+  }
+  return quantities
+}
+
+// Cancelling an order puts its units back on the shelf.
+export const restockOrderItems = async (req: PayloadRequest, items: Order['items']) => {
+  await releaseStock(req.payload, [...quantitiesOf(items)], req)
+}
+
+// Reopening a cancelled order takes the units again, all or nothing.
+export const reserveOrderItems = async (req: PayloadRequest, items: Order['items']) => {
+  const quantities = quantitiesOf(items)
+  if (!quantities.size) return
+  const { docs } = await req.payload.find({
+    collection: 'products',
+    where: { id: { in: [...quantities.keys()] } },
+    limit: quantities.size,
+    depth: 0,
+    req,
+  })
+  const products = new Map((docs as Product[]).map((product) => [product.id, product]))
+  // Deleted products have nothing to take back.
+  for (const id of quantities.keys()) if (!products.has(id)) quantities.delete(id)
+  await reserveStock(req.payload, products, quantities, req)
 }
 
 const orderSummaryText = (tenant: Tenant, order: Order) => {

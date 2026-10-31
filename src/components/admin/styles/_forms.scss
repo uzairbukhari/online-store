@@ -1,0 +1,417 @@
+// Edit forms: content on raised cards, segmented tabs, softer and taller inputs.
+
+// Excludes react-select's own typing input, which sits on top of the selected value.
+$input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not(.rs__input), .field-type textarea';
+
+.document-fields__edit {
+  padding-top: calc(var(--base) * 1.2) !important;
+}
+
+// The collection blurb belongs on the list page, not above every document.
+.doc-header .custom-view-description {
+  display: none;
+}
+
+.doc-header__title {
+  font-size: clamp(30px, 3.4vw, 44px) !important;
+  line-height: 1.05 !important;
+}
+
+.doc-controls {
+  backdrop-filter: saturate(1.4) blur(10px);
+  background: color-mix(in srgb, var(--theme-bg) 82%, transparent) !important;
+}
+
+// Cards: the tab panel, or the whole form when it has no tabs.
+.tabs-field__content-wrap,
+.document-fields__fields:not(:has(> .tabs-field)):not(:has(.counter-order)) {
+  padding: calc(var(--base) * 1.2) !important;
+  border: 1px solid var(--theme-elevation-100);
+  border-radius: var(--style-radius-l);
+  background: var(--counter-card);
+  box-shadow: var(--counter-shadow);
+}
+
+// Segmented tabs.
+.tabs-field__tabs-wrap {
+  margin-bottom: 14px !important;
+}
+
+.tabs-field__tabs {
+  display: inline-flex !important;
+  flex-wrap: wrap;
+  gap: 2px !important;
+  padding: 4px !important;
+  border: 0 !important;
+  border-radius: 999px;
+  background: var(--theme-elevation-100);
+
+  &::after,
+  &::before {
+    display: none !important;
+  }
+}
+
+.tabs-field__tab-button {
+  margin: 0 !important;
+  padding: 8px 16px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  color: var(--theme-elevation-600) !important;
+  font-weight: 600 !important;
+  transition:
+    background 0.15s,
+    color 0.15s;
+
+  &::after,
+  &::before {
+    display: none !important;
+  }
+
+  &:hover {
+    color: var(--theme-text) !important;
+  }
+
+  &--active {
+    background: var(--counter-card) !important;
+    box-shadow: 0 1px 2px rgba(27, 25, 23, 0.12);
+    color: var(--theme-text) !important;
+  }
+}
+
+.tabs-field__description {
+  margin-bottom: 12px;
+  color: var(--theme-elevation-500);
+}
+
+// Labels and help text.
+.field-label {
+  margin-bottom: 6px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--theme-elevation-800) !important;
+
+  .required {
+    color: var(--counter-accent);
+  }
+}
+
+.field-description {
+  margin-top: 6px !important;
+  font-size: 12px !important;
+  line-height: 1.45;
+  color: var(--theme-elevation-500) !important;
+}
+
+// Inputs.
+#{$input},
+.rs__control {
+  min-height: 42px;
+  border: 1px solid var(--theme-elevation-150) !important;
+  border-radius: var(--style-radius-m) !important;
+  background: var(--counter-card) !important;
+  box-shadow: inset 0 1px 1px rgba(27, 25, 23, 0.03);
+  font-size: 14px !important;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+
+  &:hover {
+    border-color: var(--theme-elevation-300) !important;
+  }
+}
+
+.field-type input:not(.rs__input):focus,
+.field-type textarea:focus,
+.rs__control--is-focused {
+  border-color: var(--counter-accent) !important;
+  box-shadow: 0 0 0 3px var(--counter-accent-soft) !important;
+  outline: none;
+}
+
+.field-type textarea {
+  line-height: 1.55;
+}
+
+.field-type input:not(.rs__input):disabled,
+.field-type textarea:disabled,
+.rs__control--is-disabled {
+  background: var(--theme-elevation-50) !important;
+  color: var(--theme-elevation-600) !important;
+}
+
+.field-type.error {
+  input,
+  textarea,
+  .rs__control {
+    border-color: var(--theme-error-500) !important;
+  }
+}
+
+.rs__menu {
+  overflow: hidden;
+  border-radius: var(--style-radius-m) !important;
+  box-shadow: 0 12px 32px rgba(27, 25, 23, 0.16) !important;
+}
+
+.rs__option--is-focused {
+  background: var(--counter-accent-soft) !important;
+}
+
+.rs__option--is-selected {
+  background: var(--counter-accent) !important;
+  color: var(--counter-on-accent) !important;
+}
+
+// Checkboxes in the accent.
+.checkbox-input--checked .checkbox-input__icon,
+.checkbox-input__input:checked + .checkbox-input__icon {
+  border-color: var(--counter-accent) !important;
+  background: var(--counter-accent) !important;
+
+  svg path {
+    stroke: var(--counter-on-accent) !important;
+  }
+}
+
+// Collapsibles and array rows read as nested cards.
+.collapsible {
+  overflow: hidden;
+  border: 1px solid var(--theme-elevation-100) !important;
+  border-radius: var(--style-radius-l) !important;
+  background: var(--counter-card);
+}
+
+.collapsible__toggle-wrap {
+  background: var(--theme-elevation-50) !important;
+}
+
+.collapsible__header-wrap,
+.collapsible__toggle-wrap .row-label {
+  font-weight: 600;
+}
+
+.array-field__header,
+.blocks-field__header {
+  h3,
+  .array-field__title,
+  .blocks-field__title {
+    font-family: var(--font-display);
+    font-size: 24px !important;
+    font-weight: 400 !important;
+  }
+}
+
+.array-field__add-row,
+.blocks-field__drawer-toggler {
+  color: var(--counter-accent) !important;
+  font-weight: 600;
+}
+
+// Upload drop zones.
+.dropzone,
+.upload__dropzoneAndUpload,
+.bulk-upload--file-upload,
+.upload .dropzone {
+  border: 1.5px dashed var(--theme-elevation-250) !important;
+  border-radius: var(--style-radius-l) !important;
+  background: var(--theme-elevation-50) !important;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+
+  &:hover,
+  &.dragging {
+    border-color: var(--counter-accent) !important;
+    background: var(--counter-accent-soft) !important;
+  }
+}
+
+// Sidebar: a quiet column of settings.
+.document-fields__sidebar-fields {
+  > .render-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+
+// Product preview card in the sidebar.
+.counter-preview {
+  margin-bottom: calc(var(--base) * 0.6);
+}
+
+.counter-preview__card {
+  overflow: hidden;
+  border: 1px solid var(--theme-elevation-100);
+  border-radius: var(--style-radius-l);
+  background: var(--counter-card);
+  box-shadow: var(--counter-shadow);
+}
+
+.counter-preview__media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  max-height: 260px;
+  width: 100%;
+  background: repeating-linear-gradient(45deg, var(--theme-elevation-50) 0 10px, var(--theme-elevation-100) 10px 20px);
+  color: var(--theme-elevation-450);
+  font-size: 13px;
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.counter-preview__sale,
+.counter-preview__draft {
+  position: absolute;
+  top: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.counter-preview__sale {
+  left: 10px;
+  background: var(--counter-accent);
+  color: var(--counter-on-accent);
+}
+
+.counter-preview__draft {
+  right: 10px;
+  background: rgba(27, 25, 23, 0.78);
+  color: #fff;
+}
+
+.counter-preview__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  padding: 12px 14px 14px;
+
+  p {
+    margin: 0;
+  }
+}
+
+.counter-preview__title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+.counter-preview__price {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+
+  s {
+    font-weight: 400;
+    color: var(--theme-elevation-450);
+  }
+}
+
+.counter-checklist {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--style-radius-l);
+  background: var(--theme-elevation-50);
+
+  ul {
+    display: grid;
+    gap: 4px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--theme-elevation-550);
+
+    > span:first-child {
+      width: 14px;
+      color: var(--theme-elevation-400);
+    }
+
+    &.is-done {
+      color: var(--theme-elevation-750);
+      > span:first-child {
+        color: var(--theme-success-500);
+        font-weight: 700;
+      }
+    }
+  }
+}
+
+.counter-checklist__head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.counter-checklist__bar {
+  height: 6px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--theme-elevation-150);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--counter-accent);
+    transition: width 0.3s;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// Currency code sits flush against the price input.
+.field-type.counter-price .counter-price__control input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]) {
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+}
+
+.counter-price__code {
+  min-height: 42px;
+  border-radius: var(--style-radius-m) 0 0 var(--style-radius-m) !important;
+}
+
+// react-select renders its own <input> inside the control; keep it bare.
+.field-type .rs__control input {
+  min-height: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.tabs-field__tabs {
+  width: fit-content !important;
+  min-width: 0 !important;
+  max-width: 100%;
+}

@@ -8,7 +8,9 @@ const PASSWORD_OPERATIONS = new Set(['create', 'login', 'forgotPassword', 'reset
 export const Users: CollectionConfig = {
   slug: 'users',
   admin: {
+    group: 'Team',
     useAsTitle: 'email',
+    defaultColumns: ['email', 'roles', 'tenants', 'updatedAt'],
   },
   auth: true,
   hooks: {
