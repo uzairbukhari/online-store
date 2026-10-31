@@ -153,6 +153,39 @@ describe('store', () => {
     })
   })
 
+  describe('cancelling orders', () => {
+    const stockOf = async (id: number) => (await payload.findByID({ collection: 'products', id, depth: 0 })).stock
+
+    it('puts stock back on cancel and takes it again on reopen', async () => {
+      const coat = await createProduct(store, { stock: 5 })
+      const order = await placeCodOrder({ payload, tenant: store, customer, lines: [{ productId: coat.id, quantity: 2 }] })
+      expect(await stockOf(coat.id)).toBe(3)
+
+      await payload.update({ collection: 'orders', id: order.id, data: { status: 'cancelled' } })
+      expect(await stockOf(coat.id)).toBe(5)
+
+      // Cancelling twice must not restock twice.
+      await payload.update({ collection: 'orders', id: order.id, data: { status: 'cancelled' } })
+      expect(await stockOf(coat.id)).toBe(5)
+
+      await payload.update({ collection: 'orders', id: order.id, data: { status: 'pending' } })
+      expect(await stockOf(coat.id)).toBe(3)
+    })
+
+    it('refuses to reopen when the stock has sold out meanwhile', async () => {
+      const scarf = await createProduct(store, { stock: 1 })
+      const order = await placeCodOrder({ payload, tenant: store, customer, lines: [{ productId: scarf.id, quantity: 1 }] })
+      await payload.update({ collection: 'orders', id: order.id, data: { status: 'cancelled' } })
+      await placeCodOrder({ payload, tenant: store, customer, lines: [{ productId: scarf.id, quantity: 1 }] })
+
+      await expect(
+        payload.update({ collection: 'orders', id: order.id, data: { status: 'pending' } }),
+      ).rejects.toThrow(/Cannot reopen/)
+      expect(await stockOf(scarf.id)).toBe(0)
+      expect((await payload.findByID({ collection: 'orders', id: order.id })).status).toBe('cancelled')
+    })
+  })
+
   describe('store admin access (what an MCP API key can do)', () => {
     let admin: User
 
@@ -219,6 +252,25 @@ describe('store', () => {
       })
       const fresh = await payload.findByID({ collection: 'tenants', id: store.id })
       expect(fresh.domains?.map((row) => row.domain)).toEqual(['shop.example.com'])
+    })
+
+    it('updates order status but not amounts, and cannot delete orders', async () => {
+      const product = await createProduct(store)
+      const order = await placeCodOrder({ payload, tenant: store, customer, lines: [{ productId: product.id, quantity: 1 }] })
+
+      const updated = await payload.update({
+        collection: 'orders',
+        id: order.id,
+        data: { status: 'confirmed', total: 1 },
+        overrideAccess: false,
+        user: admin,
+      })
+      expect(updated.status).toBe('confirmed')
+      expect(updated.total).toBe(order.total)
+
+      await expect(
+        payload.delete({ collection: 'orders', id: order.id, overrideAccess: false, user: admin }),
+      ).rejects.toThrow()
     })
 
     it('uploads an image through the MCP base64 tool into its store', async () => {

@@ -1,0 +1,195 @@
+.counter-order {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base);
+  margin-bottom: calc(var(--base) * 1.5);
+}
+
+.counter-order__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.counter-order__title {
+  margin: 0;
+  font-size: clamp(36px, 5vw, 52px);
+  line-height: 1;
+}
+
+.counter-order__meta {
+  margin: 6px 0 0;
+  color: var(--theme-elevation-500);
+}
+
+.counter-order__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.counter-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.counter-steps__item {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 8px;
+  min-width: 110px;
+  padding: 10px 12px;
+  border-top: 3px solid var(--theme-elevation-150);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--theme-elevation-450);
+
+  &--done {
+    border-color: var(--counter-accent);
+    color: var(--theme-elevation-700);
+  }
+  &--now {
+    border-color: var(--counter-accent);
+    color: var(--counter-accent);
+  }
+  &--off {
+    text-decoration: line-through;
+  }
+  &--cancelled {
+    border-color: var(--theme-error-500);
+    color: var(--theme-error-500);
+  }
+}
+
+.counter-steps__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.counter-order__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 12px;
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.counter-order__name {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.counter-order__line {
+  margin: 0 0 2px;
+  color: var(--theme-elevation-650);
+}
+
+.counter-order__contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.counter-order__notes {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--style-radius-m);
+  background: var(--theme-warning-50);
+  color: var(--theme-warning-800);
+}
+
+html[data-theme='dark'] .counter-order__notes {
+  background: var(--theme-warning-900);
+  color: var(--theme-warning-150);
+}
+
+.counter-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.counter-lines__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--theme-elevation-100);
+}
+
+.counter-lines__qty {
+  font-weight: 700;
+  color: var(--counter-accent);
+}
+
+.counter-lines__opt {
+  display: block;
+  font-size: 13px;
+  color: var(--theme-elevation-500);
+}
+
+.counter-totals {
+  margin: 8px 0 0;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    color: var(--theme-elevation-600);
+  }
+  dt,
+  dd {
+    margin: 0;
+  }
+}
+
+.counter-totals__total {
+  margin-top: 6px;
+  padding-top: 10px !important;
+  border-top: 2px solid var(--theme-text);
+  color: var(--theme-text) !important;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+// Packing slip: only the receipt prints.
+@media print {
+  .nav,
+  .app-header,
+  .doc-header,
+  .doc-controls,
+  .doc-tabs,
+  .collapsible,
+  .document-fields__sidebar-wrap,
+  .document-fields__sidebar,
+  .counter-order__actions,
+  .counter-order__contact,
+  .counter-steps,
+  .template-default__nav-toggler-wrapper,
+  .payload-toast-container {
+    display: none !important;
+  }
+  .template-default__wrap,
+  .document-fields__main {
+    padding: 0 !important;
+  }
+  .counter-card {
+    border-color: #ccc;
+    box-shadow: none;
+  }
+}

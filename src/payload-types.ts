@@ -345,6 +345,8 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Everything you sell. Only published products show in the store.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "products".
  */
@@ -353,25 +355,13 @@ export interface Product {
   tenant?: (number | null) | Tenant;
   title: string;
   /**
-   * URL part. Generated from the title when left empty.
-   */
-  slug?: string | null;
-  /**
-   * Only published products appear in the store.
-   */
-  status: 'draft' | 'published';
-  /**
-   * Show on the home page featured grid.
-   */
-  featured?: boolean | null;
-  /**
-   * ID of a category in the same store.
-   */
-  category?: (number | null) | Category;
-  /**
    * Plain text. Blank lines separate paragraphs.
    */
   description?: string | null;
+  /**
+   * Product photos (media IDs). The first photo is the main one.
+   */
+  images?: (number | Media)[] | null;
   /**
    * Selling price in the store's currency, e.g. 4999
    */
@@ -384,11 +374,10 @@ export interface Product {
    * Units available. Leave empty for unlimited.
    */
   stock?: number | null;
-  sku?: string | null;
   /**
-   * Media IDs. First image is the main photo.
+   * Your own stock code (optional)
    */
-  images?: (number | Media)[] | null;
+  sku?: string | null;
   /**
    * Size choices shown to the shopper, e.g. S, M, L or EU 38, EU 39
    */
@@ -409,7 +398,7 @@ export interface Product {
          */
         hex?: string | null;
         /**
-         * Optional media ID of a photo in this color. Shown first when the shopper picks it.
+         * Optional photo (media ID) in this color. Shown first when the shopper picks it.
          */
         image?: (number | null) | Media;
         id?: string | null;
@@ -425,6 +414,22 @@ export interface Product {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Only published products appear in the store.
+   */
+  status: 'draft' | 'published';
+  /**
+   * Show on the home page featured grid.
+   */
+  featured?: boolean | null;
+  /**
+   * Category (ID) in the same store.
+   */
+  category?: (number | null) | Category;
+  /**
+   * URL part. Generated from the title when left empty.
+   */
+  slug?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -448,6 +453,8 @@ export interface Category {
   createdAt: string;
 }
 /**
+ * Cash on delivery orders. Open one to confirm, ship or cancel it.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders".
  */
@@ -935,16 +942,12 @@ export interface UsersSelect<T extends boolean = true> {
 export interface ProductsSelect<T extends boolean = true> {
   tenant?: T;
   title?: T;
-  slug?: T;
-  status?: T;
-  featured?: T;
-  category?: T;
   description?: T;
+  images?: T;
   price?: T;
   compareAtPrice?: T;
   stock?: T;
   sku?: T;
-  images?: T;
   sizes?:
     | T
     | {
@@ -966,6 +969,10 @@ export interface ProductsSelect<T extends boolean = true> {
         value?: T;
         id?: T;
       };
+  status?: T;
+  featured?: T;
+  category?: T;
+  slug?: T;
   updatedAt?: T;
   createdAt?: T;
 }
