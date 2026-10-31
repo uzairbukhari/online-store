@@ -1,0 +1,51 @@
+// Visual pickers used by the store Design tab (ChoiceField, FontField).
+.counter-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.counter-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 84px;
+  min-height: 64px;
+  padding: 8px 12px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  background: var(--counter-card);
+  color: var(--theme-elevation-600);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
+
+  &:hover:not(:disabled) {
+    border-color: var(--theme-elevation-350);
+    color: var(--theme-text);
+  }
+
+  &[aria-checked='true'] {
+    border-color: var(--counter-accent);
+    box-shadow: inset 0 0 0 1px var(--counter-accent);
+    background: var(--counter-accent-soft);
+    color: var(--theme-text);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.counter-choice__glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+}

@@ -1,0 +1,144 @@
+// Admin theme ("Counter"): warm paper neutrals, ink text, one rose accent.
+// Payload's own styles sit in @layer payload-default, so these unlayered rules win.
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Instrument+Serif&display=swap');
+
+:root {
+  --color-base-0: rgb(252, 250, 247);
+  --color-base-50: rgb(245, 242, 237);
+  --color-base-100: rgb(236, 232, 226);
+  --color-base-150: rgb(224, 219, 212);
+  --color-base-200: rgb(208, 202, 194);
+  --color-base-250: rgb(192, 186, 178);
+  --color-base-300: rgb(176, 170, 162);
+  --color-base-350: rgb(160, 154, 146);
+  --color-base-400: rgb(144, 138, 130);
+  --color-base-450: rgb(128, 122, 115);
+  --color-base-500: rgb(113, 107, 100);
+  --color-base-550: rgb(100, 94, 88);
+  --color-base-600: rgb(88, 83, 77);
+  --color-base-650: rgb(76, 71, 66);
+  --color-base-700: rgb(64, 60, 56);
+  --color-base-750: rgb(53, 49, 46);
+  --color-base-800: rgb(42, 39, 36);
+  --color-base-850: rgb(34, 31, 29);
+  --color-base-900: rgb(27, 25, 23);
+  --color-base-950: rgb(20, 18, 17);
+  --color-base-1000: rgb(14, 12, 11);
+
+  // Moss green for success (Payload uses blue by default).
+  --color-success-50: rgb(238, 245, 236);
+  --color-success-100: rgb(222, 237, 218);
+  --color-success-150: rgb(198, 224, 190);
+  --color-success-200: rgb(172, 210, 162);
+  --color-success-250: rgb(146, 195, 134);
+  --color-success-300: rgb(120, 180, 107);
+  --color-success-350: rgb(98, 165, 85);
+  --color-success-400: rgb(80, 150, 68);
+  --color-success-450: rgb(68, 136, 57);
+  --color-success-500: rgb(58, 122, 49);
+  --color-success-550: rgb(51, 109, 43);
+  --color-success-600: rgb(45, 97, 38);
+  --color-success-650: rgb(40, 86, 34);
+  --color-success-700: rgb(35, 76, 30);
+  --color-success-750: rgb(31, 66, 27);
+  --color-success-800: rgb(27, 57, 24);
+  --color-success-850: rgb(24, 48, 21);
+  --color-success-900: rgb(21, 39, 19);
+  --color-success-950: rgb(18, 30, 17);
+
+  --font-body: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Instrument Serif', Georgia, serif;
+  --style-radius-s: 6px;
+  --style-radius-m: 10px;
+  --style-radius-l: 16px;
+
+  // Shared tokens for the custom admin views.
+  --counter-accent: #b4295e;
+  --counter-accent-soft: rgba(180, 41, 94, 0.1);
+  --counter-on-accent: #ffffff;
+  --counter-card: var(--theme-elevation-0);
+  --counter-shadow: 0 1px 0 rgba(27, 25, 23, 0.04), 0 1px 3px rgba(27, 25, 23, 0.06);
+  --accessibility-outline: 2px solid var(--counter-accent);
+  --accessibility-outline-offset: 2px;
+}
+
+html[data-theme='light'] {
+  --theme-bg: var(--theme-elevation-50);
+  --counter-card: var(--theme-elevation-0);
+}
+
+html[data-theme='dark'] {
+  --counter-accent: #e8749f;
+  --counter-accent-soft: rgba(232, 116, 159, 0.14);
+  --counter-on-accent: #1b1917;
+  --counter-card: var(--theme-elevation-50);
+  --counter-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+}
+
+body {
+  font-feature-settings: 'ss01', 'cv11';
+}
+
+// Headings use the display serif for a warmer, editorial voice.
+.doc-header__title,
+.collection-list__header h1,
+.list-header h1,
+.dashboard h1,
+.counter-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+// Primary buttons wear the accent.
+.btn--style-primary {
+  --bg-color: var(--counter-accent);
+  --color: var(--counter-on-accent);
+  --hover-bg: color-mix(in srgb, var(--counter-accent) 85%, black);
+  --hover-color: var(--counter-on-accent);
+}
+
+:focus-visible {
+  outline: var(--accessibility-outline);
+  outline-offset: var(--accessibility-outline-offset);
+}
+
+// Bigger touch targets on phones.
+@media (max-width: 768px) {
+  .btn {
+    min-height: 44px;
+  }
+}
+
+// Sidebar: quiet group labels, accent for the active link.
+.nav-group__toggle {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--theme-elevation-500);
+}
+.nav__link-indicator {
+  background: var(--counter-accent);
+}
+.nav__link:has(.nav__link-indicator) {
+  color: var(--counter-accent);
+  font-weight: 600;
+}
+
+// Money and counts line up.
+.cell-total,
+.cell-price,
+.cell-stock,
+.cell-subtotal,
+.counter-num {
+  font-variant-numeric: tabular-nums;
+}
+
+@import '../../components/admin/styles/brand';
+@import '../../components/admin/styles/primitives';
+@import '../../components/admin/styles/login';
+@import '../../components/admin/styles/dashboard';
+@import '../../components/admin/styles/order';
+@import '../../components/admin/styles/cells';
+@import '../../components/admin/styles/choices';

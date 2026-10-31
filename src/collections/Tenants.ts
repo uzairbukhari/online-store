@@ -20,7 +20,9 @@ const FONT_FIELD = '/components/admin/FontField#FontField'
 // One document per store. Everything a store looks like and charges lives here.
 export const Tenants: CollectionConfig = {
   slug: 'tenants',
+  labels: { singular: 'Store', plural: 'Stores' },
   admin: {
+    group: 'Storefront',
     useAsTitle: 'name',
     defaultColumns: ['name', 'slug', 'currency'],
     // The real storefront beside the form, restyled live as theme fields change.
