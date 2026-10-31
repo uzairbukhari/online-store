@@ -150,8 +150,8 @@ export const ThemeStudio = () => {
                 overflow: 'hidden',
                 borderRadius: 10,
                 background: 'var(--theme-elevation-0)',
-                border: active ? '2px solid var(--theme-success-500)' : '1px solid var(--theme-elevation-150)',
-                boxShadow: active ? '0 0 0 4px color-mix(in srgb, var(--theme-success-500) 20%, transparent)' : 'none',
+                border: active ? '2px solid var(--counter-accent)' : '1px solid var(--theme-elevation-150)',
+                boxShadow: active ? '0 0 0 4px color-mix(in srgb, var(--counter-accent) 20%, transparent)' : 'none',
                 transition: 'transform .15s, box-shadow .15s',
               }}
             >
@@ -159,7 +159,7 @@ export const ThemeStudio = () => {
               <div style={{ padding: '10px 12px' }}>
                 <div style={{ fontWeight: 600, display: 'flex', justifyContent: 'space-between' }}>
                   {preset.label}
-                  {active && <span style={{ fontSize: 11, color: 'var(--theme-success-500)' }}>● Active</span>}
+                  {active && <span style={{ fontSize: 11, color: 'var(--counter-accent)' }}>● Active</span>}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--theme-elevation-500)' }}>{preset.description}</div>
               </div>
@@ -190,7 +190,7 @@ export const ThemeStudio = () => {
                 borderRadius: 999,
                 background: 'var(--theme-elevation-0)',
                 color: 'var(--theme-text)',
-                border: active ? '2px solid var(--theme-success-500)' : '1px solid var(--theme-elevation-150)',
+                border: active ? '2px solid var(--counter-accent)' : '1px solid var(--theme-elevation-150)',
               }}
             >
               <span style={{ display: 'flex' }}>

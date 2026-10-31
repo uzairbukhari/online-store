@@ -2,7 +2,7 @@
 
 import { toast, useDocumentInfo, useField, useForm, useFormFields } from '@payloadcms/ui'
 import type { UIFieldClientComponent } from 'payload'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { formatMoney } from '@/lib/money'
 import { whatsappDigits } from '@/lib/social'
@@ -52,7 +52,13 @@ export const OrderSummary: UIFieldClientComponent = () => {
   const money = (amount: number) => formatMoney(amount, values.currency)
   const digits = whatsappDigits(values.phone)
   const fullAddress = [values.address, values.city, values.country].filter(Boolean).join(', ')
-  const placed = initialData?.createdAt ? new Date(String(initialData.createdAt)) : null
+  // Formatted after mount: server and browser differ in locale and time zone.
+  const [placed, setPlaced] = useState('')
+  useEffect(() => {
+    if (!initialData?.createdAt) return
+    const date = new Date(String(initialData.createdAt))
+    setPlaced(date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }))
+  }, [initialData?.createdAt])
 
   const moveTo = async (next: string) => {
     if (next === 'cancelled' && !window.confirm('Cancel this order? Its items go back into stock.')) return
@@ -85,7 +91,7 @@ export const OrderSummary: UIFieldClientComponent = () => {
           <h2 className="counter-display counter-order__title">{money(values.total)}</h2>
           <p className="counter-order__meta">
             Cash on delivery
-            {placed ? ` · placed ${placed.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}` : ''}
+            {placed ? ` · placed ${placed}` : ''}
           </p>
         </div>
         <div className="counter-order__actions">

@@ -13,8 +13,9 @@ const Glyph = ({ size = 28 }: { size?: number }) => (
   </svg>
 )
 
+// Payload renders the nav icon in an 18px breadcrumb slot.
 export function AdminIcon() {
-  return <Glyph size={26} />
+  return <Glyph size={18} />
 }
 
 export function AdminLogo() {

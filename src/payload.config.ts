@@ -65,7 +65,8 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Tenants, Users, Products, Categories, Orders, Pages, Media],
+  // Order sets the sidebar: Sell first, then Storefront, then Team.
+  collections: [Orders, Products, Categories, Pages, Media, Tenants, Users],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {

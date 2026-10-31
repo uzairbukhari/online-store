@@ -46,6 +46,7 @@ export const Products: CollectionConfig = {
           fields: [
             {
               name: 'images',
+              label: 'Photos',
               type: 'upload',
               relationTo: 'media',
               hasMany: true,
@@ -181,6 +182,15 @@ export const Products: CollectionConfig = {
           ],
         },
       ],
+    },
+    {
+      name: 'preview',
+      type: 'ui',
+      admin: {
+        position: 'sidebar',
+        disableListColumn: true,
+        components: { Field: '/components/admin/products/ProductPreview#ProductPreview' },
+      },
     },
     {
       name: 'status',

@@ -43,7 +43,8 @@ export const Orders: CollectionConfig = {
       unique: true,
       index: true,
       access: fixedAtCheckout,
-      admin: { position: 'sidebar', readOnly: true },
+      // Shown in the receipt header; kept as a list column and search field only.
+      admin: { position: 'sidebar', readOnly: true, components: { Field: false } },
     },
     {
       name: 'accessToken',
@@ -62,7 +63,11 @@ export const Orders: CollectionConfig = {
         label: value[0].toUpperCase() + value.slice(1),
         value,
       })),
-      admin: { position: 'sidebar', components: { Cell: `${CELLS}#StatusCell` } },
+      admin: {
+        position: 'sidebar',
+        description: 'Or use the buttons on the receipt.',
+        components: { Cell: `${CELLS}#StatusCell` },
+      },
     },
     {
       name: 'paymentMethod',
@@ -71,7 +76,7 @@ export const Orders: CollectionConfig = {
       defaultValue: 'cod',
       options: [{ label: 'Cash on delivery', value: 'cod' }],
       access: fixedAtCheckout,
-      admin: { position: 'sidebar' },
+      admin: { position: 'sidebar', components: { Field: false } },
     },
     {
       type: 'collapsible',

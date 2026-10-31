@@ -110,22 +110,6 @@ body {
   }
 }
 
-// Sidebar: quiet group labels, accent for the active link.
-.nav-group__toggle {
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--theme-elevation-500);
-}
-.nav__link-indicator {
-  background: var(--counter-accent);
-}
-.nav__link:has(.nav__link-indicator) {
-  color: var(--counter-accent);
-  font-weight: 600;
-}
-
 // Money and counts line up.
 .cell-total,
 .cell-price,
@@ -142,3 +126,6 @@ body {
 @import '../../components/admin/styles/order';
 @import '../../components/admin/styles/cells';
 @import '../../components/admin/styles/choices';
+@import '../../components/admin/styles/forms';
+@import '../../components/admin/styles/lists';
+@import '../../components/admin/styles/nav';
