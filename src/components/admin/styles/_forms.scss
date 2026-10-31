@@ -1,6 +1,7 @@
 // Edit forms: content on raised cards, segmented tabs, softer and taller inputs.
 
-$input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]), .field-type textarea';
+// Excludes react-select's own typing input, which sits on top of the selected value.
+$input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not(.rs__input), .field-type textarea';
 
 .document-fields__edit {
   padding-top: calc(var(--base) * 1.2) !important;
@@ -120,7 +121,7 @@ $input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type=
   }
 }
 
-.field-type input:focus,
+.field-type input:not(.rs__input):focus,
 .field-type textarea:focus,
 .rs__control--is-focused {
   border-color: var(--counter-accent) !important;
@@ -132,7 +133,7 @@ $input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type=
   line-height: 1.55;
 }
 
-.field-type input:disabled,
+.field-type input:not(.rs__input):disabled,
 .field-type textarea:disabled,
 .rs__control--is-disabled {
   background: var(--theme-elevation-50) !important;
