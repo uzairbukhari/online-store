@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
+import { generateProductEndpoint } from '@/endpoints/generateProduct'
 import { assignSingleTenant } from '@/hooks/assignSingleTenant'
 import { autoSlug } from '@/hooks/slugify'
 import { isHex } from '@/lib/theme'
@@ -22,10 +23,19 @@ export const Products: CollectionConfig = {
   access: {
     read: ({ req }) => (req.user ? true : { status: { equals: 'published' } }),
   },
+  endpoints: [generateProductEndpoint],
   hooks: {
     beforeValidate: [assignSingleTenant, autoSlug('title')],
   },
   fields: [
+    {
+      name: 'aiGenerate',
+      type: 'ui',
+      admin: {
+        disableListColumn: true,
+        components: { Field: '/components/admin/products/GenerateWithAI#GenerateWithAI' },
+      },
+    },
     // Unnamed tabs only group the form; the stored shape is unchanged.
     {
       type: 'tabs',

@@ -3,6 +3,7 @@ import { OrderSummary as OrderSummary_f18deac601d0d0e098930f0cb49fa367 } from '.
 import { StatusCell as StatusCell_82d45031ba630664b60abac07ecd5b29 } from '../../../components/admin/cells'
 import { OrderMoneyCell as OrderMoneyCell_82d45031ba630664b60abac07ecd5b29 } from '../../../components/admin/cells'
 import { AssignTenantFieldTrigger as AssignTenantFieldTrigger_1d0591e3cf4f332c83a86da13a0de59a } from '@payloadcms/plugin-multi-tenant/client'
+import { GenerateWithAI as GenerateWithAI_45b9c32055f8db0f1b071eed980eac60 } from '../../../components/admin/products/GenerateWithAI'
 import { ThumbCell as ThumbCell_82d45031ba630664b60abac07ecd5b29 } from '../../../components/admin/cells'
 import { PriceCell as PriceCell_82d45031ba630664b60abac07ecd5b29 } from '../../../components/admin/cells'
 import { PriceField as PriceField_f2128729126bccd0a97c308c05a8421a } from '../../../components/admin/PriceField'
@@ -31,6 +32,7 @@ export const importMap = {
   "/components/admin/cells#StatusCell": StatusCell_82d45031ba630664b60abac07ecd5b29,
   "/components/admin/cells#OrderMoneyCell": OrderMoneyCell_82d45031ba630664b60abac07ecd5b29,
   "@payloadcms/plugin-multi-tenant/client#AssignTenantFieldTrigger": AssignTenantFieldTrigger_1d0591e3cf4f332c83a86da13a0de59a,
+  "/components/admin/products/GenerateWithAI#GenerateWithAI": GenerateWithAI_45b9c32055f8db0f1b071eed980eac60,
   "/components/admin/cells#ThumbCell": ThumbCell_82d45031ba630664b60abac07ecd5b29,
   "/components/admin/cells#PriceCell": PriceCell_82d45031ba630664b60abac07ecd5b29,
   "/components/admin/PriceField#PriceField": PriceField_f2128729126bccd0a97c308c05a8421a,

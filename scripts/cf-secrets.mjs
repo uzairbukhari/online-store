@@ -17,6 +17,8 @@ const KEYS = [
   'EMAIL_FROM_NAME',
   'GOOGLE_CLIENT_ID',
   'GOOGLE_CLIENT_SECRET',
+  'ANTHROPIC_API_KEY',
+  'ANTHROPIC_MODEL',
 ]
 
 const secrets = Object.fromEntries(KEYS.filter((key) => process.env[key]).map((key) => [key, process.env[key]]))
