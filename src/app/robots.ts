@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 export default async function robots(): Promise<MetadataRoute.Robots> {
   const host = (await headers()).get('host')
   const store = await getStore()
-  const origin = host ? `${/^(localhost|127\.)/.test(host) ? 'http' : 'https'}://${host}` : undefined
+  const origin = host ? `${/(^|\.)localhost(:|$)|^127\./.test(host) ? 'http' : 'https'}://${host}` : undefined
   return {
     rules: store
       ? { userAgent: '*', allow: '/', disallow: ['/admin', '/api/', '/cart', '/checkout', '/order/'] }

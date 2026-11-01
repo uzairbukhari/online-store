@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const host = (await headers()).get('host')
   return {
     // Lets share and canonical URLs resolve against the domain the shopper is on.
-    metadataBase: host ? new URL(`${/^(localhost|127\.)/.test(host) ? 'http' : 'https'}://${host}`) : undefined,
+    metadataBase: host ? new URL(`${/(^|\.)localhost(:|$)|^127\./.test(host) ? 'http' : 'https'}://${host}`) : undefined,
     title: { default: store.tagline ? `${store.name} | ${store.tagline}` : store.name, template: `%s | ${store.name}` },
     description: store.tagline ?? undefined,
     icons: icon ? { icon, apple: icon } : undefined,

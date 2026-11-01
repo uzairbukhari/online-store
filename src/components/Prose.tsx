@@ -50,51 +50,53 @@ function inline(text: string, keyPrefix: string): ReactNode[] {
   })
 }
 
+function renderBlock(lines: string[], key: string): ReactNode {
+  if (lines[0].startsWith('## ')) {
+    return (
+      <div key={key} className="space-y-3">
+        <h3 className="mt-6 font-heading text-2xl">{inline(lines[0].slice(3), key)}</h3>
+        {lines.length > 1 && renderBlock(lines.slice(1), `${key}r`)}
+      </div>
+    )
+  }
+  if (lines.every((line) => line.startsWith('- '))) {
+    return (
+      <ul key={key} className="list-disc space-y-2 pl-5 leading-relaxed text-fg/80 marker:text-accent">
+        {lines.map((line, i) => (
+          <li key={i}>{inline(line.slice(2), `${key}-${i}`)}</li>
+        ))}
+      </ul>
+    )
+  }
+  if (lines.every((line) => /^\d+\. /.test(line))) {
+    return (
+      <ol key={key} className="list-decimal space-y-2 pl-5 leading-relaxed text-fg/80 marker:text-accent">
+        {lines.map((line, i) => (
+          <li key={i}>{inline(line.replace(/^\d+\. /, ''), `${key}-${i}`)}</li>
+        ))}
+      </ol>
+    )
+  }
+  return (
+    <p key={key} className="leading-relaxed text-fg/80">
+      {inline(lines.join(' '), key)}
+    </p>
+  )
+}
+
 // Small, safe formatting for page text: "## Heading", "- bullet", "1. step", **bold**, [links](/path),
 // blank lines between paragraphs. Plain text with no markers renders exactly as before.
 export function Prose({ body, store }: { body: string; store: Tenant }) {
   const tokens = storeTokens(store)
   const blocks = body.split(/\n{2,}/).map((chunk) => chunk.trim()).filter(Boolean)
-
   return (
     <div className="space-y-4">
-      {blocks.map((block, index) => {
-        const lines = block.split('\n').map((line) => fillTokens(line, tokens))
-        const key = `b${index}`
-
-        if (lines[0].startsWith('## ')) {
-          const rest = lines.slice(1).join(' ').trim()
-          return (
-            <div key={key}>
-              <h3 className="mt-6 font-heading text-2xl">{inline(lines[0].slice(3), key)}</h3>
-              {rest && <p className="mt-2 leading-relaxed text-fg/80">{inline(rest, `${key}r`)}</p>}
-            </div>
-          )
-        }
-        if (lines.every((line) => line.startsWith('- '))) {
-          return (
-            <ul key={key} className="list-disc space-y-2 pl-5 leading-relaxed text-fg/80 marker:text-accent">
-              {lines.map((line, i) => (
-                <li key={i}>{inline(line.slice(2), `${key}-${i}`)}</li>
-              ))}
-            </ul>
-          )
-        }
-        if (lines.every((line) => /^\d+\. /.test(line))) {
-          return (
-            <ol key={key} className="list-decimal space-y-2 pl-5 leading-relaxed text-fg/80 marker:text-accent">
-              {lines.map((line, i) => (
-                <li key={i}>{inline(line.replace(/^\d+\. /, ''), `${key}-${i}`)}</li>
-              ))}
-            </ol>
-          )
-        }
-        return (
-          <p key={key} className="leading-relaxed text-fg/80">
-            {inline(lines.join(' '), key)}
-          </p>
-        )
-      })}
+      {blocks.map((block, index) =>
+        renderBlock(
+          block.split('\n').map((line) => fillTokens(line, tokens)),
+          `b${index}`,
+        ),
+      )}
     </div>
   )
 }

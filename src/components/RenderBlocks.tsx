@@ -178,6 +178,8 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
         featuredOnly: Boolean(block.featuredOnly),
         limit: block.limit ?? 8,
       })
+      // A "featured only" section stays hidden until the store marks something as featured.
+      if (block.featuredOnly && !docs.length) return null
       return (
         <section className="container-store py-16">
           {block.heading && (

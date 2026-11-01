@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
       {
         pathname: '/api/media/file/**',
       },
+      // Brand artwork shipped with the app (see public/store-assets).
+      {
+        pathname: '/store-assets/**',
+      },
     ],
   },
   webpack: (webpackConfig) => {

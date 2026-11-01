@@ -10,7 +10,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const store = await getStore()
   const host = (await headers()).get('host')
   if (!store || !host) return []
-  const origin = `${/^(localhost|127\.)/.test(host) ? 'http' : 'https'}://${host}`
+  const origin = `${/(^|\.)localhost(:|$)|^127\./.test(host) ? 'http' : 'https'}://${host}`
 
   const payload = await getPayloadClient()
   const [categories, pages, products] = await Promise.all([
