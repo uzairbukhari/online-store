@@ -62,6 +62,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ file
       return new Response(null, { status: 304, headers: { 'Cache-Control': CACHE_CONTROL } })
     }
     if (status === 404 || (error instanceof S3ServiceException && error.name === 'NoSuchKey')) {
+      // Artwork shipped with the app (public/store-assets) is listed in the media library
+      // like any upload, but its bytes live in the deploy rather than in object storage.
+      if (/^[\w][\w.-]*$/.test(filename)) {
+        return new Response(null, {
+          status: 302,
+          headers: { Location: `/store-assets/${filename}`, 'Cache-Control': 'public, max-age=300' },
+        })
+      }
       return new Response('Not Found', { status: 404 })
     }
     throw error
