@@ -23,5 +23,7 @@
     // Store served on hosts with no matching domain, e.g. online-store.<account>.workers.dev
     "DEFAULT_TENANT_SLUG": "dresses"
   },
+  // Workers AI: reads product photos for "Generate product with AI" in the admin.
+  "ai": { "binding": "AI" },
   "observability": { "enabled": true }
 }

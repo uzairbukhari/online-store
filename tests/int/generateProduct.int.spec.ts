@@ -29,8 +29,8 @@ const draftInput = {
   imageAlt: 'Cognac tote bag',
 }
 
-const mockClaude = (input: unknown) => {
-  const fetchMock = vi.fn(async () => Response.json({ content: [{ type: 'tool_use', name: 'create_product', input }] }))
+const mockAi = (input: unknown) => {
+  const fetchMock = vi.fn(async () => Response.json({ result: { response: input } }))
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }
@@ -46,7 +46,8 @@ const photo = () => new Blob([PNG], { type: 'image/png' })
 
 describe('generate product with AI', () => {
   beforeAll(async () => {
-    process.env.ANTHROPIC_API_KEY = 'test-key'
+    process.env.CLOUDFLARE_ACCOUNT_ID = 'acct'
+    process.env.CLOUDFLARE_AI_TOKEN = 'token'
     payload = await getTestPayload()
     const make = (name: string) =>
       payload.create({ collection: 'tenants', data: { name, slug: unique('ai'), currency: 'AED' } }) as Promise<Tenant>
@@ -69,7 +70,7 @@ describe('generate product with AI', () => {
   })
 
   it('creates a draft product in the editor\'s store', async () => {
-    const fetchMock = mockClaude(draftInput)
+    const fetchMock = mockAi(draftInput)
     const response = await call(editor, { image: photo(), notes: 'Price 250, sale from 320', tenant: String(store.id) })
     expect(response.status).toBe(201)
     const { id } = await response.json()
@@ -79,11 +80,12 @@ describe('generate product with AI', () => {
     expect(typeof product.category).toBe('number')
     expect(product.colors?.[0]).toMatchObject({ name: 'Cognac', hex: '#A8643A' })
     const sent = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, { body: string }])[1].body)
-    expect(sent.tool_choice).toEqual({ type: 'tool', name: 'create_product' })
+    expect(sent.response_format.type).toBe('json_schema')
+    expect(sent.messages[1].content[0].image_url.url).toMatch(/^data:image\/png;base64,/)
   })
 
   it('does not let an editor add products to another store', async () => {
-    const fetchMock = mockClaude(draftInput)
+    const fetchMock = mockAi(draftInput)
     const response = await call(editor, { image: photo(), notes: 'Price 250', tenant: String(otherStore.id) })
     expect(response.status).toBe(403)
     expect(fetchMock).not.toHaveBeenCalled()
@@ -96,7 +98,7 @@ describe('generate product with AI', () => {
   })
 
   it('refuses replica notes before calling the AI or storing anything', async () => {
-    const fetchMock = mockClaude(draftInput)
+    const fetchMock = mockAi(draftInput)
     const before = await payload.count({ collection: 'media' })
     const response = await call(editor, { image: photo(), notes: 'first copy of a designer bag, 250', tenant: String(store.id) })
     expect(response.status).toBe(422)
@@ -106,7 +108,7 @@ describe('generate product with AI', () => {
   })
 
   it('refuses when the AI flags a branded imitation and stores nothing', async () => {
-    mockClaude({ ...draftInput, brand_violation: { flagged: true, reason: 'Shows another brand\'s monogram' } })
+    mockAi({ ...draftInput, brand_violation: { flagged: true, reason: 'Shows another brand\'s monogram' } })
     const before = await payload.count({ collection: 'products' })
     const response = await call(editor, { image: photo(), notes: 'Brown monogram bag, 250', tenant: String(store.id) })
     expect(response.status).toBe(422)
@@ -116,8 +118,10 @@ describe('generate product with AI', () => {
 
   it('reports missing configuration and bad AI output', async () => {
     const input = { image: { data: PNG, mimeType: 'image/png' as const }, notes: 'x', storeName: 'S', currency: 'AED', categories: [], existingTitles: [] }
-    await expect(generateProductDraft(input, { apiKey: '' })).rejects.toMatchObject({ code: 'not_configured' })
-    mockClaude({ nonsense: true })
-    await expect(generateProductDraft(input, { apiKey: 'k' })).rejects.toBeInstanceOf(GenerationError)
+    delete process.env.CLOUDFLARE_AI_TOKEN
+    await expect(generateProductDraft(input)).rejects.toMatchObject({ code: 'not_configured' })
+    process.env.CLOUDFLARE_AI_TOKEN = 'token'
+    mockAi({ nonsense: true })
+    await expect(generateProductDraft(input)).rejects.toBeInstanceOf(GenerationError)
   })
 })
