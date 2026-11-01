@@ -7,6 +7,7 @@ import { getCategories, getProducts } from '@/lib/store'
 import type { Page, Tenant } from '@/payload-types'
 import { FeatureIcon } from './FeatureIcon'
 import { ProductGrid } from './ProductCard'
+import { Prose } from './Prose'
 
 type Block = NonNullable<Page['layout']>[number]
 
@@ -177,6 +178,8 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
         featuredOnly: Boolean(block.featuredOnly),
         limit: block.limit ?? 8,
       })
+      // A "featured only" section stays hidden until the store marks something as featured.
+      if (block.featuredOnly && !docs.length) return null
       return (
         <section className="container-store py-16">
           {block.heading && (
@@ -283,11 +286,7 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
       return (
         <section className="container-store max-w-3xl py-16">
           {block.heading && <h2 className="mb-4 text-3xl">{block.heading}</h2>}
-          {block.body.split(/\n{2,}/).map((paragraph, index) => (
-            <p key={index} className="mb-4 leading-relaxed text-fg/80">
-              {paragraph}
-            </p>
-          ))}
+          <Prose body={block.body} store={store} />
         </section>
       )
     default:
