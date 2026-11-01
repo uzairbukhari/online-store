@@ -129,3 +129,19 @@ export const getPage = async (tenantId: number, slug: string) => {
   return (draft && (await find(true))) || find(false)
 }
 
+
+// Published pages other than the home page, for the footer's Help links.
+export const getPageLinks = cache(async (tenantId: number): Promise<{ title: string; slug: string }[]> => {
+  const payload = await getPayloadClient()
+  const { docs } = await payload.find({
+    collection: 'pages',
+    where: {
+      and: [{ tenant: { equals: tenantId } }, { _status: { equals: 'published' } }, { slug: { not_equals: 'home' } }],
+    },
+    sort: 'createdAt',
+    limit: 20,
+    depth: 0,
+    select: { title: true, slug: true },
+  })
+  return docs.flatMap((page) => (page.slug ? [{ title: page.title, slug: page.slug }] : []))
+})

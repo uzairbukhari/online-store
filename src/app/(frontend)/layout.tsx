@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { headers } from 'next/headers'
 import Image from 'next/image'
 import Link from 'next/link'
 import React from 'react'
@@ -13,7 +14,7 @@ import { StoreProvider } from '@/components/StoreContext'
 import { WhatsAppButton } from '@/components/WhatsAppButton'
 import { mediaOf } from '@/lib/media'
 import { safeHref, socialLinks, whatsappLink } from '@/lib/social'
-import { getCategories, getStore, isPreview } from '@/lib/store'
+import { getCategories, getPageLinks, getStore, isPreview } from '@/lib/store'
 import { googleFontsHref, resolveTheme, themeAttrs, themeStyle } from '@/lib/theme'
 import './styles.css'
 
@@ -24,10 +25,22 @@ export async function generateMetadata(): Promise<Metadata> {
   const store = await getStore()
   if (!store) return { title: 'Store not found' }
   const icon = mediaOf(store.icon)?.url
+  const share = icon ?? mediaOf(store.logo)?.url
+  const host = (await headers()).get('host')
   return {
-    title: { default: store.name, template: `%s | ${store.name}` },
+    // Lets share and canonical URLs resolve against the domain the shopper is on.
+    metadataBase: host ? new URL(`${/^(localhost|127\.)/.test(host) ? 'http' : 'https'}://${host}`) : undefined,
+    title: { default: store.tagline ? `${store.name} | ${store.tagline}` : store.name, template: `%s | ${store.name}` },
     description: store.tagline ?? undefined,
     icons: icon ? { icon, apple: icon } : undefined,
+    openGraph: {
+      type: 'website',
+      siteName: store.name,
+      title: store.name,
+      description: store.tagline ?? undefined,
+      images: share ? [share] : undefined,
+    },
+    twitter: { card: share ? 'summary_large_image' : 'summary', title: store.name, description: store.tagline ?? undefined },
   }
 }
 
@@ -49,7 +62,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     )
   }
 
-  const [categories, preview] = await Promise.all([getCategories(store.id), isPreview()])
+  const [categories, preview, pageLinks] = await Promise.all([getCategories(store.id), isPreview(), getPageLinks(store.id)])
   const theme = resolveTheme(store)
   const logo = mediaOf(store.logo)
   const wideLogo = Boolean(logo?.url && logo.width && logo.height && logo.width / logo.height > 1.6)
@@ -134,7 +147,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
             <main className="flex-1">{children}</main>
 
             <footer className="relative mt-24 overflow-hidden border-t border-line">
-              <div className="container-store grid gap-12 py-16 md:grid-cols-[1.5fr_1fr_1fr]">
+              <div className={`container-store grid gap-12 py-16 ${pageLinks.length ? 'md:grid-cols-[1.5fr_1fr_1fr_1fr]' : 'md:grid-cols-[1.5fr_1fr_1fr]'}`}>
                 <div className="space-y-5">
                   <p className="font-heading text-3xl tracking-tight">{store.name}</p>
                   {store.tagline && <p className="max-w-sm text-muted">{store.tagline}</p>}
@@ -157,6 +170,20 @@ export default async function StoreLayout({ children }: { children: React.ReactN
                     ))}
                   </ul>
                 </div>
+                {pageLinks.length > 0 && (
+                  <div>
+                    <p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-muted">Help</p>
+                    <ul className="space-y-2.5 text-sm">
+                      {pageLinks.map((page) => (
+                        <li key={page.slug}>
+                          <Link href={`/${page.slug}`} className="transition hover:text-accent">
+                            {page.title}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 <div>
                   <p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-muted">Why shop with us</p>
                   <ul className="space-y-3 text-sm">
