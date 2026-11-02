@@ -6,6 +6,21 @@ import type { UIFieldClientComponent } from 'payload'
 import { useEffect, useRef, useState } from 'react'
 
 const MAX_BYTES = 5 * 1024 * 1024
+// FLUX needs a reference under 512x512; the Worker cannot resize, so the browser does.
+const shrink = async (file: File): Promise<Blob | null> => {
+  try {
+    const bitmap = await createImageBitmap(file)
+    const scale = Math.min(1, 480 / Math.max(bitmap.width, bitmap.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+    canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    return await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+  } catch {
+    return null
+  }
+}
+
 const EXAMPLE = 'Price 250, sale price 199, 10 in stock, sizes one size, colors cognac and black, soft leather'
 
 const styles = {
@@ -35,6 +50,7 @@ export const GenerateWithAI: UIFieldClientComponent = () => {
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [notes, setNotes] = useState('')
+  const [extra, setExtra] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -64,11 +80,19 @@ export const GenerateWithAI: UIFieldClientComponent = () => {
       const body = new FormData()
       body.append('image', file)
       body.append('notes', notes)
+      if (extra) {
+        const reference = await shrink(file)
+        if (reference) {
+          body.append('reference', reference, 'reference.png')
+          body.append('extraPhotos', '1')
+        }
+      }
       const tenantId = tenant && typeof tenant === 'object' && 'id' in tenant ? tenant.id : tenant
       if (tenantId) body.append('tenant', String(tenantId))
       const response = await fetch('/api/products/generate', { method: 'POST', credentials: 'include', body })
       const result = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(result.error ?? 'Could not generate the product')
+      if (extra && !result.extraPhotos) toast.info('The extra photos could not be made this time. Add them from the Photos tab.')
       toast.success(result.priceMissing ? 'Draft created. Add the price before publishing.' : 'Draft created. Check it, then publish.')
       // Client-side navigation: a full page load would trigger the browser's "leave site?" prompt.
       router.push(`${config.routes.admin}/collections/products/${result.id}`)
@@ -137,6 +161,10 @@ export const GenerateWithAI: UIFieldClientComponent = () => {
           </button>
         </div>
       </div>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 14, fontSize: 14 }}>
+        <input type="checkbox" checked={extra} disabled={busy} onChange={(e) => setExtra(e.target.checked)} />
+        Also generate extra photos (3/4, back and detail views). Uses part of the daily free AI allowance.
+      </label>
       {error ? (
         <div role="alert" style={{ marginTop: 12, padding: '8px 12px', borderRadius: 8, color: 'var(--theme-error-750)', background: 'var(--theme-error-100)' }}>
           {error}

@@ -2,6 +2,7 @@ import type { Payload } from 'payload'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { generateProductEndpoint } from '@/endpoints/generateProduct'
+import { generateExtraShots } from '@/lib/ai/generateShots'
 import { generateProductDraft, GenerationError, looksLikeReplica, normalizePrices } from '@/lib/ai/generateProduct'
 import type { Tenant, User } from '@/payload-types'
 import { getTestPayload, unique } from './helpers'
@@ -134,6 +135,21 @@ describe('generate product with AI', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(result.colors).toHaveLength(1)
     expect(result.attributes).toHaveLength(1)
+  })
+
+  it('adds extra angle photos when a reference is sent, skipping views that fail', async () => {
+    const png = Buffer.from(PNG).toString('base64')
+    const run = vi.fn().mockResolvedValueOnce({ image: png }).mockRejectedValueOnce(new Error('quota')).mockResolvedValueOnce({ image: png })
+    const shots = await generateExtraShots({ reference: { data: PNG, mimeType: 'image/png' }, title: 'Tote', summary: 'A tote.' }, { run })
+    expect(shots.map((s) => s.view)).toEqual(['three-quarter view', 'detail view'])
+
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      String(url).includes('/ai/run/@cf/black-forest-labs') ? Response.json({ result: { image: png } }) : Response.json({ result: { response: draftInput } })))
+    const response = await call(editor, { image: photo(), notes: 'Price 250', tenant: String(store.id), reference: photo(), extraPhotos: '1' })
+    expect(response.status).toBe(201)
+    const body = await response.json()
+    expect(body.extraPhotos).toBe(3)
+    expect((await payload.findByID({ collection: 'products', id: body.id, depth: 0 })).images).toHaveLength(4)
   })
 
   it('reports missing configuration and bad AI output', async () => {

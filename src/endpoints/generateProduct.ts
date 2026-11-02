@@ -11,6 +11,7 @@ import {
   MAX_IMAGE_BYTES,
   type ImageType,
 } from '@/lib/ai/generateProduct'
+import { generateExtraShots } from '@/lib/ai/generateShots'
 import type { Tenant, User } from '@/payload-types'
 
 const json = (body: Record<string, unknown>, status: number) => Response.json(body, { status })
@@ -81,6 +82,27 @@ export const generateProductEndpoint: Endpoint = {
         overrideAccess: false,
       })
 
+      // Optional extra angles, made from the small reference copy the form sends. Never blocks the draft.
+      const reference = form.get('reference')
+      const imageIds: number[] = [media.id]
+      if (form.get('extraPhotos') === '1' && reference instanceof Blob && reference.size > 0 && reference.size <= 1024 * 1024) {
+        const shots = await generateExtraShots({
+          reference: { data: new Uint8Array(await reference.arrayBuffer()), mimeType: reference.type || 'image/png' },
+          title: draft.title,
+          summary: draft.description.split('\n\n')[0] ?? '',
+        })
+        for (const shot of shots) {
+          const extra = await req.payload.create({
+            collection: 'media',
+            data: { alt: `${draft.title}, ${shot.view}`, tenant: store.id },
+            file: { data: shot.data, mimetype: 'image/png', name: `ai-product-${Date.now()}-${shot.view.replace(/\W+/g, '-')}.png`, size: shot.data.byteLength },
+            user,
+            overrideAccess: false,
+          })
+          imageIds.push(extra.id)
+        }
+      }
+
       const category = categories.docs.find((c) => c.title.toLowerCase() === draft.category?.toLowerCase())
       const price = draft.price ?? 0
       const product = await req.payload.create({
@@ -94,7 +116,7 @@ export const generateProductEndpoint: Endpoint = {
           price,
           compareAtPrice: draft.compareAtPrice ?? undefined,
           stock: draft.stock ?? undefined,
-          images: [media.id],
+          images: imageIds,
           sizes: draft.sizes.map((value) => ({ value })),
           colors: draft.colors.map(({ name, hex }) => ({ name, hex: hex ?? undefined })),
           attributes: draft.attributes,
@@ -103,7 +125,7 @@ export const generateProductEndpoint: Endpoint = {
         overrideAccess: false,
       })
 
-      return json({ id: product.id, title: product.title, priceMissing: draft.price == null }, 201)
+      return json({ id: product.id, title: product.title, priceMissing: draft.price == null, extraPhotos: imageIds.length - 1 }, 201)
     } catch (error) {
       if (error instanceof GenerationError) return json({ error: error.message, code: error.code }, error.status)
       req.payload.logger.error({ err: error, msg: 'Generate product failed' })
