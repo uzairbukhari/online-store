@@ -21,9 +21,10 @@
   ],
   "vars": {
     // Store served on hosts with no matching domain, e.g. online-store.<account>.workers.dev
-    "DEFAULT_TENANT_SLUG": "dresses"
+    "DEFAULT_TENANT_SLUG": "dresses",
+    // "Generate product with AI" calls the Workers AI REST API with the CLOUDFLARE_AI_TOKEN secret.
+    // (An AI binding is not used: it forces wrangler into a remote session that the deploy token cannot open.)
+    "CLOUDFLARE_ACCOUNT_ID": "78c9e0cc85767a65d0ff868ce76c6bba"
   },
-  // Workers AI: reads product photos for "Generate product with AI" in the admin.
-  "ai": { "binding": "AI" },
   "observability": { "enabled": true }
 }

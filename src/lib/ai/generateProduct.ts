@@ -1,8 +1,7 @@
 import { z } from 'zod'
 
 // Turns a product photo plus the seller's notes into a product draft, using Cloudflare Workers AI
-// (a vision model). On the Worker it uses the AI binding; elsewhere (local dev, tests) the REST API.
-import { isCloudflareWorker } from '@/lib/runtime'
+// (a vision model) through its REST API.
 
 export const DEFAULT_MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct'
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -108,18 +107,12 @@ const toBase64 = (bytes: Uint8Array): string => {
 
 type AiRunner = (model: string, body: Record<string, unknown>) => Promise<unknown>
 
+// Workers AI over its REST API, the same on the Worker, in local dev and in tests.
 const defaultRunner: AiRunner = async (model, body) => {
-  if (isCloudflareWorker) {
-    const { getCloudflareContext } = await import('@opennextjs/cloudflare')
-    const { env } = await getCloudflareContext({ async: true })
-    const ai = (env as unknown as { AI?: { run: AiRunner } }).AI
-    if (!ai) throw new GenerationError('AI product generation is not set up: the Workers AI binding "AI" is missing.', 503, 'not_configured')
-    return ai.run(model, body)
-  }
   const account = process.env.CLOUDFLARE_ACCOUNT_ID
   const token = process.env.CLOUDFLARE_AI_TOKEN || process.env.CLOUDFLARE_API_TOKEN
   if (!account || !token) {
-    throw new GenerationError('AI product generation is not set up: add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN.', 503, 'not_configured')
+    throw new GenerationError('AI product generation is not set up: add the CLOUDFLARE_AI_TOKEN secret (a token with Workers AI permission).', 503, 'not_configured')
   }
   const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/${model}`, {
     method: 'POST',
