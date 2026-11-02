@@ -1,7 +1,9 @@
 import type { CollectionConfig } from 'payload'
 
+import { generateProductEndpoint } from '@/endpoints/generateProduct'
 import { assignSingleTenant } from '@/hooks/assignSingleTenant'
 import { autoSlug } from '@/hooks/slugify'
+import type { Tenant } from '@/payload-types'
 import { isHex } from '@/lib/theme'
 
 const PRICE_FIELD = '/components/admin/PriceField#PriceField'
@@ -18,14 +20,38 @@ export const Products: CollectionConfig = {
     defaultColumns: ['images', 'title', 'price', 'stock', 'status', 'category'],
     listSearchableFields: ['title', 'sku', 'slug'],
     description: 'Everything you sell. Only published products show in the store.',
+    // The real product page beside the form, drafts included. It refreshes each time you save.
+    livePreview: {
+      url: async ({ data, req }) => {
+        const tenantId = typeof data?.tenant === 'object' ? data.tenant?.id : data?.tenant
+        if (!tenantId || !data?.slug) return null
+        const tenant = (await req.payload.findByID({ collection: 'tenants', id: tenantId, depth: 0, req }).catch(() => null)) as Tenant | null
+        if (!tenant) return null
+        return `/next/preview?store=${encodeURIComponent(tenant.slug)}&path=${encodeURIComponent(`/products/${data.slug}`)}`
+      },
+      breakpoints: [
+        { label: 'Mobile', name: 'mobile', width: 390, height: 844 },
+        { label: 'Tablet', name: 'tablet', width: 820, height: 1180 },
+        { label: 'Desktop', name: 'desktop', width: 1440, height: 900 },
+      ],
+    },
   },
   access: {
     read: ({ req }) => (req.user ? true : { status: { equals: 'published' } }),
   },
+  endpoints: [generateProductEndpoint],
   hooks: {
     beforeValidate: [assignSingleTenant, autoSlug('title')],
   },
   fields: [
+    {
+      name: 'aiGenerate',
+      type: 'ui',
+      admin: {
+        disableListColumn: true,
+        components: { Field: '/components/admin/products/GenerateWithAI#GenerateWithAI' },
+      },
+    },
     // Unnamed tabs only group the form; the stored shape is unchanged.
     {
       type: 'tabs',

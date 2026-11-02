@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { DefaultServerCellComponentProps } from 'payload'
 import type { Payload } from 'payload'
 import { cache } from 'react'
@@ -62,7 +63,7 @@ export function StatusCell({ cellData }: DefaultServerCellComponentProps) {
 }
 
 // First product photo as a small thumbnail.
-export async function ThumbCell({ cellData, payload }: DefaultServerCellComponentProps) {
+export async function ThumbCell({ cellData, payload, link, linkURL, collectionSlug, rowData }: DefaultServerCellComponentProps) {
   const first = Array.isArray(cellData) ? cellData[0] : cellData
   const id = idOf(first)
   const media = (
@@ -73,7 +74,14 @@ export async function ThumbCell({ cellData, payload }: DefaultServerCellComponen
         : null
   ) as Media | null
   const src = media?.sizes?.thumbnail?.url ?? media?.url
-  if (!src) return <span className="counter-thumb counter-thumb--empty" aria-label="No photo" />
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img className="counter-thumb" src={src} alt={media?.alt ?? ''} loading="lazy" />
+  const thumb = src ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img className="counter-thumb" src={src} alt={media?.alt ?? ''} loading="lazy" />
+  ) : (
+    <span className="counter-thumb counter-thumb--empty" aria-label="No photo" />
+  )
+  // The first column is the row's link to the document; custom cells have to draw that link themselves.
+  if (!link) return thumb
+  const href = linkURL ?? `${payload.config.routes.admin}/collections/${collectionSlug}/${(rowData as { id: number | string }).id}`
+  return <Link href={href}>{thumb}</Link>
 }

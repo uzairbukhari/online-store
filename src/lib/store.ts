@@ -97,7 +97,12 @@ export const getProductBySlug = async (tenantId: number, slug: string): Promise<
   const { docs } = await payload.find({
     collection: 'products',
     where: {
-      and: [{ tenant: { equals: tenantId } }, { slug: { equals: slug } }, { status: { equals: 'published' } }],
+      and: [
+        { tenant: { equals: tenantId } },
+        { slug: { equals: slug } },
+        // Draft products are only visible to a verified editor previewing this store.
+        ...((await getPreviewStore())?.id === tenantId ? [] : [{ status: { equals: 'published' as const } }]),
+      ],
     },
     limit: 1,
     depth: 1,
