@@ -92,7 +92,7 @@ export const generateProductEndpoint: Endpoint = {
           description: draft.description,
           category: category?.id,
           price,
-          compareAtPrice: draft.compareAtPrice != null && draft.compareAtPrice > price ? draft.compareAtPrice : undefined,
+          compareAtPrice: draft.compareAtPrice ?? undefined,
           stock: draft.stock ?? undefined,
           images: [media.id],
           sizes: draft.sizes.map((value) => ({ value })),

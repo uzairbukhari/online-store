@@ -2,7 +2,7 @@ import type { Payload } from 'payload'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { generateProductEndpoint } from '@/endpoints/generateProduct'
-import { generateProductDraft, GenerationError, looksLikeReplica } from '@/lib/ai/generateProduct'
+import { generateProductDraft, GenerationError, looksLikeReplica, normalizePrices } from '@/lib/ai/generateProduct'
 import type { Tenant, User } from '@/payload-types'
 import { getTestPayload, unique } from './helpers'
 
@@ -18,7 +18,7 @@ const PNG = Uint8Array.from(
 const draftInput = {
   brand_violation: { flagged: false, reason: '' },
   title: 'Cognac Dome Tote',
-  description: 'Hook.\n\nDetails.\n\nWear it.',
+  description: 'A tote made to be carried everywhere.\n\nSoft grained leather with a rounded top handle.\n\nWear it to work or the weekend.',
   category: 'Totes',
   price: 250,
   compareAtPrice: 320,
@@ -114,6 +114,26 @@ describe('generate product with AI', () => {
     expect(response.status).toBe(422)
     expect((await response.json()).code).toBe('counterfeit')
     expect((await payload.count({ collection: 'products' })).totalDocs).toBe(before.totalDocs)
+  })
+
+  it('maps "price 100, sale price 75" to price 75 and was price 100', () => {
+    const draft = { ...draftInput, price: 100, compareAtPrice: 75 } as never
+    expect(normalizePrices(draft)).toMatchObject({ price: 75, compareAtPrice: 100 })
+    expect(normalizePrices({ ...draftInput, price: 75, compareAtPrice: 75 } as never).compareAtPrice).toBeNull()
+  })
+
+  it('asks again when the first answer has no description, colors or details', async () => {
+    const thin = { ...draftInput, description: '', colors: [], attributes: [] }
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ result: { response: thin } }))
+      .mockResolvedValueOnce(Response.json({ result: { response: draftInput } }))
+    vi.stubGlobal('fetch', fetchMock)
+    const input = { image: { data: PNG, mimeType: 'image/png' as const }, notes: 'x', storeName: 'S', currency: 'AED', categories: [], existingTitles: [] }
+    const result = await generateProductDraft(input)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(result.colors).toHaveLength(1)
+    expect(result.attributes).toHaveLength(1)
   })
 
   it('reports missing configuration and bad AI output', async () => {
