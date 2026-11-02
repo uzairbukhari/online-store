@@ -1,5 +1,3 @@
-import { isCloudflareWorker } from '@/lib/runtime'
-
 // Extra studio photos of the product from other angles, made with FLUX.2 on Workers AI from one reference photo.
 // The reference must be under 512x512, so the admin form shrinks the photo in the browser before upload.
 
@@ -25,14 +23,6 @@ export const SHOT_VIEWS = [
 export type ShotRunner = (model: string, form: FormData) => Promise<{ image?: string } | null | undefined>
 
 const defaultRunner: ShotRunner = async (model, form) => {
-  if (isCloudflareWorker) {
-    const { getCloudflareContext } = await import('@opennextjs/cloudflare')
-    const { env } = await getCloudflareContext({ async: true })
-    const ai = (env as unknown as { AI?: { run: (m: string, input: unknown) => Promise<{ image?: string }> } }).AI
-    if (!ai) throw new Error('AI binding missing')
-    const encoded = new Response(form)
-    return ai.run(model, { multipart: { body: encoded.body, contentType: encoded.headers.get('content-type') } })
-  }
   const account = process.env.CLOUDFLARE_ACCOUNT_ID
   const token = process.env.CLOUDFLARE_AI_TOKEN || process.env.CLOUDFLARE_API_TOKEN
   if (!account || !token) throw new Error('Workers AI credentials missing')
