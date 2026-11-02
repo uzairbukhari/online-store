@@ -141,7 +141,7 @@ describe('generate product with AI', () => {
     const png = Buffer.from(PNG).toString('base64')
     const run = vi.fn().mockResolvedValueOnce({ image: png }).mockRejectedValueOnce(new Error('quota')).mockResolvedValueOnce({ image: png })
     const shots = await generateExtraShots({ reference: { data: PNG, mimeType: 'image/png' }, title: 'Tote', summary: 'A tote.' }, { run })
-    expect(shots.map((s) => s.view)).toEqual(['three-quarter view', 'detail view'])
+    expect(shots.map((s) => s.view)).toEqual(['side view', 'top-down view'])
 
     vi.stubGlobal('fetch', vi.fn(async (url: string) =>
       String(url).includes('/ai/run/@cf/black-forest-labs') ? Response.json({ result: { image: png } }) : Response.json({ result: { response: draftInput } })))

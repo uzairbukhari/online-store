@@ -5,9 +5,21 @@ import { isCloudflareWorker } from '@/lib/runtime'
 
 export const IMAGE_MODEL = '@cf/black-forest-labs/flux-2-klein-4b'
 export const SHOT_VIEWS = [
-  { name: 'three-quarter view', prompt: 'three-quarter view, turned about 45 degrees' },
-  { name: 'back view', prompt: 'back view, showing the back of the product' },
-  { name: 'detail view', prompt: 'close-up of the most characteristic detail (handle, closure or stitching)' },
+  {
+    name: 'side view',
+    prompt:
+      'SIDE PROFILE: the camera is level with the product and exactly 90 degrees to its left, so only the narrow side is visible and the product looks thin, showing its depth and the side seam.',
+  },
+  {
+    name: 'back view',
+    prompt:
+      'BACK: the camera is directly behind the product, showing its rear panel. The rear is usually plainer than the front: continue the same material and color and add no front-only features.',
+  },
+  {
+    name: 'top-down view',
+    prompt:
+      'HIGH ANGLE: the camera looks down from above at about 60 degrees onto the top opening, closure and handles, with the product resting on the backdrop.',
+  },
 ] as const
 
 export type ShotRunner = (model: string, form: FormData) => Promise<{ image?: string } | null | undefined>
@@ -37,7 +49,9 @@ const defaultRunner: ShotRunner = async (model, form) => {
 const shotPrompt = (view: (typeof SHOT_VIEWS)[number], title: string, summary: string) =>
   `The reference image shows one product: ${title}. ${summary}
 Create a professional e-commerce photo of this exact product.
-Camera: ${view.prompt}, the whole product in frame, centered.
+IMPORTANT: this must be a clearly DIFFERENT camera angle from the reference. Do not copy the reference's viewpoint or pose.
+${view.prompt}
+The whole product is in frame, centered.
 Background: seamless light grey studio backdrop, soft even lighting, gentle floor shadow. Portrait 4:5.
 Match the reference exactly: color, material texture, shape, hardware, stitching and proportions. Do not add or remove design details.
 No people, text, logos, labels, props or other objects.`
@@ -56,6 +70,7 @@ export const generateExtraShots = async (
         form.append('prompt', shotPrompt(view, input.title, input.summary))
         form.append('width', '960')
         form.append('height', '1200')
+        form.append('seed', String(Math.floor(Math.random() * 1_000_000)))
         form.append('input_image_0', new Blob([new Uint8Array(input.reference.data)], { type: input.reference.mimeType }), 'reference.png')
         const output = await run(process.env.CLOUDFLARE_IMAGE_MODEL ?? IMAGE_MODEL, form)
         return output?.image ? { view: view.name, data: Buffer.from(output.image, 'base64') } : null

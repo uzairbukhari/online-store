@@ -163,7 +163,7 @@ export const GenerateWithAI: UIFieldClientComponent = () => {
       </div>
       <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 14, fontSize: 14 }}>
         <input type="checkbox" checked={extra} disabled={busy} onChange={(e) => setExtra(e.target.checked)} />
-        Also generate extra photos (3/4, back and detail views). Uses part of the daily free AI allowance.
+        Also generate extra photos (side, back and top-down views). Uses part of the daily free AI allowance.
       </label>
       {error ? (
         <div role="alert" style={{ marginTop: 12, padding: '8px 12px', borderRadius: 8, color: 'var(--theme-error-750)', background: 'var(--theme-error-100)' }}>
