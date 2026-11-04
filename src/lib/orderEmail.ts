@@ -30,7 +30,9 @@ export const orderEmailText = ({ tenant, order, siteUrl }: OrderEmailInput) => {
   return [
     `Hi ${order.customerName},`,
     '',
-    `Thank you for shopping with ${tenant.name}. We have received your order and will call you on ${order.phone} to confirm it before dispatch.`,
+    order.paymentMethod === 'ziina'
+      ? `Thank you for shopping with ${tenant.name}. We have received your card payment and are getting your order ready for dispatch.`
+      : `Thank you for shopping with ${tenant.name}. We have received your order and will call you on ${order.phone} to confirm it before dispatch.`,
     '',
     `Order number: ${order.orderNumber}`,
     '',
@@ -42,7 +44,7 @@ export const orderEmailText = ({ tenant, order, siteUrl }: OrderEmailInput) => {
     `Subtotal: ${money(order.subtotal)}`,
     `Shipping: ${order.shippingFee ? money(order.shippingFee) : 'Free'}`,
     ...(order.codFee ? [`Cash on delivery fee: ${money(order.codFee)}`] : []),
-    `Total to pay on delivery: ${money(order.total)}`,
+    order.paymentMethod === 'ziina' ? `Total paid by card: ${money(order.total)}` : `Total to pay on delivery: ${money(order.total)}`,
     '',
     'Delivery address:',
     order.customerName,
@@ -178,8 +180,13 @@ export const orderEmailHtml = ({ tenant, order, siteUrl, photos }: OrderEmailInp
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${accent};border-radius:8px;">
               <tr>
                 <td style="padding:14px 18px;font-family:${body};font-size:14px;line-height:22px;color:#1a1a1a;">
-                  <strong>Cash on delivery</strong><br>
-                  Please keep <strong>${money(order.total)}</strong> ready in cash when your parcel arrives.
+                  ${
+                    order.paymentMethod === 'ziina'
+                      ? `<strong>Paid by card</strong><br>
+                  We received <strong>${money(order.total)}</strong>. Nothing more to pay when your parcel arrives.`
+                      : `<strong>Cash on delivery</strong><br>
+                  Please keep <strong>${money(order.total)}</strong> ready in cash when your parcel arrives.`
+                  }
                 </td>
               </tr>
             </table>

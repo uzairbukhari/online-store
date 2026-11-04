@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 
+import { ziinaReady } from '@/lib/payments'
 import { requireStore } from '@/lib/store'
 import { CheckoutForm } from './CheckoutForm'
 
@@ -27,8 +28,11 @@ export default async function CheckoutPage() {
         <li>Confirmation</li>
       </ol>
       <h1 className="mb-8 text-4xl sm:text-6xl">Checkout</h1>
-      {store.codEnabled ? (
-        <CheckoutForm defaultCountry={COUNTRY_BY_CURRENCY[store.currency] ?? ''} />
+      {store.codEnabled || ziinaReady(store) ? (
+        <CheckoutForm
+          defaultCountry={COUNTRY_BY_CURRENCY[store.currency] ?? ''}
+          methods={{ cod: Boolean(store.codEnabled), ziina: ziinaReady(store) }}
+        />
       ) : (
         <p className="text-muted">Checkout is not available right now.</p>
       )}

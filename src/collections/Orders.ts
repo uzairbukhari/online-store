@@ -16,7 +16,7 @@ export const Orders: CollectionConfig = {
     useAsTitle: 'orderNumber',
     defaultColumns: ['orderNumber', 'status', 'customerName', 'city', 'total', 'createdAt'],
     listSearchableFields: ['orderNumber', 'customerName', 'phone', 'email', 'city'],
-    description: 'Cash on delivery orders. Open one to confirm, ship or cancel it.',
+    description: 'Cash on delivery and card orders. Open one to confirm, ship or cancel it.',
   },
   access: {
     create: () => false,
@@ -74,9 +74,43 @@ export const Orders: CollectionConfig = {
       type: 'select',
       required: true,
       defaultValue: 'cod',
-      options: [{ label: 'Cash on delivery', value: 'cod' }],
+      options: [
+        { label: 'Cash on delivery', value: 'cod' },
+        { label: 'Card (Ziina)', value: 'ziina' },
+      ],
       access: fixedAtCheckout,
       admin: { position: 'sidebar', components: { Field: false } },
+    },
+    {
+      name: 'paymentStatus',
+      type: 'select',
+      required: true,
+      defaultValue: 'not_required',
+      index: true,
+      options: [
+        { label: 'Pay on delivery', value: 'not_required' },
+        { label: 'Waiting for payment', value: 'awaiting_payment' },
+        { label: 'Paid', value: 'paid' },
+        { label: 'Payment failed', value: 'failed' },
+        { label: 'Refunded', value: 'refunded' },
+      ],
+      admin: {
+        position: 'sidebar',
+        description: 'Card payments update this on their own. Mark Refunded after you refund in Ziina.',
+      },
+    },
+    {
+      name: 'ziinaPaymentIntentId',
+      type: 'text',
+      index: true,
+      access: fixedAtCheckout,
+      admin: { position: 'sidebar', readOnly: true, components: { Field: false } },
+    },
+    {
+      name: 'paidAt',
+      type: 'date',
+      access: fixedAtCheckout,
+      admin: { position: 'sidebar', readOnly: true, components: { Field: false } },
     },
     {
       type: 'collapsible',
