@@ -315,9 +315,11 @@ export const Tenants: CollectionConfig = {
                   virtual: true,
                   access: { update: storeEditorOnly },
                   admin: {
+                    // Payload makes virtual fields read only in the admin unless this is set explicitly.
+                    readOnly: false,
                     autoComplete: 'off',
                     description:
-                      'Create it in the Ziina dashboard under Developers, with the write_payment_intents and write_webhooks scopes. Paste it to connect or replace the key. It is stored encrypted and never shown again. Each Ziina account can be connected to one store only.',
+                      'Get it at ziina.com/business/connect (choose "Other builder or custom"). Ziina shows it once, so paste it here straight away. Paste a new one to replace it. It is stored encrypted and never shown again. Each Ziina account can be connected to one store only.',
                   },
                 },
                 {

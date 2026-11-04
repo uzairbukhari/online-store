@@ -121,6 +121,11 @@ describe('ziina', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   describe('store settings', () => {
+    it('lets store editors type the API key in the admin (virtual fields default to read only)', () => {
+      const field = payload.collections.tenants.config.flattenedFields.find((candidate) => candidate.name === 'ziinaApiKeyInput')!
+      expect(field.admin?.readOnly).toBe(false)
+    })
+
     it('encrypts the key, registers a signed webhook for the store and keeps the key out of API reads', async () => {
       const store = await makeStore()
       const saved = await reload(store.id)
