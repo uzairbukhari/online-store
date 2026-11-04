@@ -41,7 +41,7 @@ export const connectZiina: CollectionBeforeChangeHook<Tenant> = async ({ data, o
     } catch (error) {
       const reason =
         error instanceof ZiinaError ? error.message : 'Could not connect to Ziina'
-      fail(`${reason}. Check the API key has the write_payment_intents and write_webhooks scopes.`, 'ziinaApiKeyInput')
+      fail(`${reason}. Check the key was copied in full. If it keeps failing, ask Ziina support to confirm the key can create payments and webhooks.`, 'ziinaApiKeyInput')
     }
     data.ziinaApiKeyEncrypted = await encryptSecret(input)
     data.ziinaWebhookSecret = await encryptSecret(secret)
