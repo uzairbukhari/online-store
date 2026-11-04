@@ -149,7 +149,7 @@ export interface PayloadMcpApiKeyAuthOperations {
   };
 }
 /**
- * Cash on delivery orders. Open one to confirm, ship or cancel it.
+ * Cash on delivery and card orders. Open one to confirm, ship or cancel it.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders".
@@ -163,7 +163,13 @@ export interface Order {
    * Or use the buttons on the receipt.
    */
   status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
-  paymentMethod: 'cod';
+  paymentMethod: 'cod' | 'ziina';
+  /**
+   * Card payments update this on their own. Mark Refunded after you refund in Ziina.
+   */
+  paymentStatus: 'not_required' | 'awaiting_payment' | 'paid' | 'failed' | 'refunded';
+  ziinaPaymentIntentId?: string | null;
+  paidAt?: string | null;
   customerName: string;
   phone: string;
   email?: string | null;
@@ -298,6 +304,18 @@ export interface Tenant {
   locale?: string | null;
   codEnabled?: boolean | null;
   codFee?: number | null;
+  ziinaEnabled?: boolean | null;
+  /**
+   * Any card works and no money moves. Turn off to take real payments.
+   */
+  ziinaTestMode?: boolean | null;
+  /**
+   * Create it in the Ziina dashboard under Developers, with the write_payment_intents and write_webhooks scopes. Paste it to connect or replace the key. It is stored encrypted and never shown again. Each Ziina account can be connected to one store only.
+   */
+  ziinaApiKeyInput?: string | null;
+  ziinaKeyHint?: string | null;
+  ziinaApiKeyEncrypted?: string | null;
+  ziinaWebhookSecret?: string | null;
   shippingFee?: number | null;
   /**
    * Subtotal at or above this ships free. Leave empty to disable.
@@ -866,6 +884,9 @@ export interface OrdersSelect<T extends boolean = true> {
   accessToken?: T;
   status?: T;
   paymentMethod?: T;
+  paymentStatus?: T;
+  ziinaPaymentIntentId?: T;
+  paidAt?: T;
   customerName?: T;
   phone?: T;
   email?: T;
@@ -1173,6 +1194,12 @@ export interface TenantsSelect<T extends boolean = true> {
   locale?: T;
   codEnabled?: T;
   codFee?: T;
+  ziinaEnabled?: T;
+  ziinaTestMode?: T;
+  ziinaApiKeyInput?: T;
+  ziinaKeyHint?: T;
+  ziinaApiKeyEncrypted?: T;
+  ziinaWebhookSecret?: T;
   shippingFee?: T;
   freeShippingThreshold?: T;
   notificationEmail?: T;

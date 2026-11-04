@@ -18,6 +18,7 @@ const KEYS = [
   'GOOGLE_CLIENT_ID',
   'GOOGLE_CLIENT_SECRET',
   'CLOUDFLARE_AI_TOKEN',
+  'PAYMENTS_ENCRYPTION_KEY',
 ]
 
 const secrets = Object.fromEntries(KEYS.filter((key) => process.env[key]).map((key) => [key, process.env[key]]))

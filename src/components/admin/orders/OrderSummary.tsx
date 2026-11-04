@@ -25,6 +25,16 @@ const NEXT_ACTION: Record<string, { to: string; label: string }> = {
 
 const text = (value: unknown) => (typeof value === 'string' ? value : value == null ? '' : String(value))
 
+const paymentLabel = (method: string, status: string) =>
+  method === 'ziina'
+    ? ({
+        paid: 'Paid by card',
+        awaiting_payment: 'Card payment pending',
+        failed: 'Card payment failed',
+        refunded: 'Card payment refunded',
+      } as Record<string, string>)[status] ?? 'Card payment'
+    : 'Cash on delivery'
+
 // The order as a receipt: who, what, how much, and the one next step. Raw fields stay below.
 export const OrderSummary: UIFieldClientComponent = () => {
   const { initialData } = useDocumentInfo()
@@ -46,6 +56,8 @@ export const OrderSummary: UIFieldClientComponent = () => {
     shippingFee: Number(fields.shippingFee?.value ?? 0),
     codFee: Number(fields.codFee?.value ?? 0),
     total: Number(fields.total?.value ?? 0),
+    paymentMethod: text(fields.paymentMethod?.value),
+    paymentStatus: text(fields.paymentStatus?.value),
   }))
   const items = (initialData?.items ?? []) as Item[]
   const current = status.value ?? 'pending'
@@ -90,7 +102,7 @@ export const OrderSummary: UIFieldClientComponent = () => {
           <p className="counter-eyebrow">Order {values.orderNumber}</p>
           <h2 className="counter-display counter-order__title">{money(values.total)}</h2>
           <p className="counter-order__meta">
-            Cash on delivery
+            {paymentLabel(values.paymentMethod, values.paymentStatus)}
             {placed ? ` · placed ${placed}` : ''}
           </p>
         </div>

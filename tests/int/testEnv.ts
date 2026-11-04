@@ -14,4 +14,6 @@ export const testEnv = {
   AWS_ENDPOINT_URL_S3: 'http://127.0.0.1:1',
   AWS_REGION: 'us-east-1',
   PAYLOAD_SECRET: 'local-test-secret',
+  // 32 bytes as hex, for encrypting per-store payment keys in tests.
+  PAYMENTS_ENCRYPTION_KEY: '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff',
 }

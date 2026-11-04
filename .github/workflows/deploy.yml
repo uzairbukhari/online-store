@@ -52,20 +52,21 @@ jobs:
       - run: npm run cf:deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      # Runtime secrets for the live admin: Google sign-in and "Generate product with AI" (a token with Workers AI
-      # permission). Copied from the prod environment to the Worker; each is skipped while not set. Values are piped, never printed.
+      # Runtime secrets for the live admin: Google sign-in, "Generate product with AI" (a token with Workers AI
+      # permission) and the key that encrypts stores' Ziina API keys. Copied from the prod environment to the Worker; each is skipped while not set. Values are piped, never printed.
       - name: Sync runtime secrets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID || vars.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET || vars.GOOGLE_CLIENT_SECRET }}
           CLOUDFLARE_AI_TOKEN: ${{ secrets.CLOUDFLARE_AI_TOKEN }}
+          PAYMENTS_ENCRYPTION_KEY: ${{ secrets.PAYMENTS_ENCRYPTION_KEY }}
         run: |
-          if [ -z "$GOOGLE_CLIENT_ID$GOOGLE_CLIENT_SECRET$CLOUDFLARE_AI_TOKEN" ]; then
+          if [ -z "$GOOGLE_CLIENT_ID$GOOGLE_CLIENT_SECRET$CLOUDFLARE_AI_TOKEN$PAYMENTS_ENCRYPTION_KEY" ]; then
             echo "No runtime secrets set; skipping"
             exit 0
           fi
           node -e '
-            const keys = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "CLOUDFLARE_AI_TOKEN"]
+            const keys = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "CLOUDFLARE_AI_TOKEN", "PAYMENTS_ENCRYPTION_KEY"]
             process.stdout.write(JSON.stringify(Object.fromEntries(keys.filter((k) => process.env[k]).map((k) => [k, process.env[k]]))))
           ' | npx wrangler secret bulk

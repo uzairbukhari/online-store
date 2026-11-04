@@ -4,6 +4,7 @@ import * as migration_20261029_083559_tenant_icon from './20261029_083559_tenant
 import * as migration_20261029_112114_storefront_blocks from './20261029_112114_storefront_blocks';
 import * as migration_20261029_120313_color_images from './20261029_120313_color_images';
 import * as migration_20261030_130353_design_social_preview from './20261030_130353_design_social_preview';
+import * as migration_20261104_185224_ziina_payments from './20261104_185224_ziina_payments';
 
 export const migrations = [
   {
@@ -34,6 +35,11 @@ export const migrations = [
   {
     up: migration_20261030_130353_design_social_preview.up,
     down: migration_20261030_130353_design_social_preview.down,
-    name: '20261030_130353_design_social_preview'
+    name: '20261030_130353_design_social_preview',
+  },
+  {
+    up: migration_20261104_185224_ziina_payments.up,
+    down: migration_20261104_185224_ziina_payments.down,
+    name: '20261104_185224_ziina_payments'
   },
 ];

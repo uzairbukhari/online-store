@@ -6,8 +6,10 @@ import Link from 'next/link'
 import { useStore } from '../StoreContext'
 import { cartKey, useCart } from './CartProvider'
 
-export function OrderTotals({ subtotal }: { subtotal: number }) {
-  const { money, shippingFee, codFee, freeShippingThreshold } = useStore()
+// withCodFee is false once the shopper chooses to pay by card, which carries no cash on delivery fee.
+export function OrderTotals({ subtotal, withCodFee = true }: { subtotal: number; withCodFee?: boolean }) {
+  const { money, shippingFee, codFee: storeCodFee, freeShippingThreshold } = useStore()
+  const codFee = withCodFee ? storeCodFee : 0
   const shipping = freeShippingThreshold && subtotal >= freeShippingThreshold ? 0 : shippingFee
   const progress = freeShippingThreshold ? Math.min(1, subtotal / freeShippingThreshold) : 0
   return (

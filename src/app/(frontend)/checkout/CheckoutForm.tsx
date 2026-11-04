@@ -9,11 +9,15 @@ import { OrderTotals } from '@/components/cart/CartView'
 import { useStore } from '@/components/StoreContext'
 import { placeOrder } from './actions'
 
-export function CheckoutForm({ defaultCountry }: { defaultCountry: string }) {
+type Method = 'cod' | 'ziina'
+
+export function CheckoutForm({ defaultCountry, methods }: { defaultCountry: string; methods: Record<Method, boolean> }) {
   const { items, ready, subtotal, clear } = useCart()
   const { money } = useStore()
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
+  // Card first when offered: it confirms the order without a phone call.
+  const [method, setMethod] = useState<Method>(methods.ziina ? 'ziina' : 'cod')
   const [pending, startTransition] = useTransition()
 
   if (!ready) return null
@@ -43,9 +47,15 @@ export function CheckoutForm({ defaultCountry }: { defaultCountry: string }) {
           country: field('country'),
           notes: field('notes'),
         },
+        method,
       )
       if (!result.ok) {
         setError(result.error)
+        return
+      }
+      if (result.redirectUrl) {
+        // Off to Ziina's payment page. The cart is kept until payment is confirmed on the order page.
+        window.location.assign(result.redirectUrl)
         return
       }
       clear()
@@ -69,15 +79,27 @@ export function CheckoutForm({ defaultCountry }: { defaultCountry: string }) {
         </div>
         <textarea className="input" name="notes" rows={2} placeholder="Delivery notes (optional)" />
 
-        <div className="flex items-start gap-4 rounded-store border border-accent/50 bg-accent/5 p-4">
-          <span aria-hidden className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 border-accent">
-            <span className="size-2 rounded-full bg-accent" />
-          </span>
-          <div>
-          <p className="font-medium">Cash on delivery</p>
-          <p className="text-sm text-muted">Pay in cash when your order arrives. We will call to confirm.</p>
-          </div>
-        </div>
+        <fieldset className="space-y-3">
+          <legend className="mb-1 text-sm font-medium">Payment</legend>
+          {methods.ziina && (
+            <PaymentChoice
+              value="ziina"
+              selected={method}
+              onSelect={setMethod}
+              title="Pay by card"
+              text="Card, Apple Pay or Google Pay on Ziina's secure page. Your order is confirmed straight away."
+            />
+          )}
+          {methods.cod && (
+            <PaymentChoice
+              value="cod"
+              selected={method}
+              onSelect={setMethod}
+              title="Cash on delivery"
+              text="Pay in cash when your order arrives. We will call to confirm."
+            />
+          )}
+        </fieldset>
       </div>
 
       <aside className="surface h-fit space-y-5 rounded-store p-6 lg:sticky lg:top-28">
@@ -95,16 +117,46 @@ export function CheckoutForm({ defaultCountry }: { defaultCountry: string }) {
             </li>
           ))}
         </ul>
-        <OrderTotals subtotal={subtotal} />
+        <OrderTotals subtotal={subtotal} withCodFee={method === 'cod'} />
         {error && (
           <p className="rounded-store bg-accent/10 px-3 py-2 text-sm text-accent" role="alert">
             {error}
           </p>
         )}
         <button className="btn w-full" type="submit" disabled={pending}>
-          {pending ? 'Placing order…' : 'Place order'}
+          {pending ? (method === 'ziina' ? 'Taking you to payment…' : 'Placing order…') : method === 'ziina' ? 'Continue to payment' : 'Place order'}
         </button>
       </aside>
     </form>
+  )
+}
+
+function PaymentChoice({
+  value,
+  selected,
+  onSelect,
+  title,
+  text,
+}: {
+  value: Method
+  selected: Method
+  onSelect: (method: Method) => void
+  title: string
+  text: string
+}) {
+  const on = selected === value
+  return (
+    <label
+      className={`flex cursor-pointer items-start gap-4 rounded-store border p-4 ${on ? 'border-accent/50 bg-accent/5' : 'border-line'}`}
+    >
+      <input type="radio" name="paymentMethod" value={value} checked={on} onChange={() => onSelect(value)} className="sr-only" />
+      <span aria-hidden className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-accent' : 'border-line'}`}>
+        {on && <span className="size-2 rounded-full bg-accent" />}
+      </span>
+      <span>
+        <span className="block font-medium">{title}</span>
+        <span className="block text-sm text-muted">{text}</span>
+      </span>
+    </label>
   )
 }

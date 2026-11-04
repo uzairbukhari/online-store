@@ -1,8 +1,11 @@
 import { ValidationError, type CollectionConfig } from 'payload'
 
+import type { FieldAccess } from 'payload'
+
 import { isLoggedIn, isSuperAdmin, superAdminOnly } from '@/access/roles'
+import { connectZiina } from '@/lib/payments'
 import { SOCIAL_OPTIONS, validateHref, validateSocialUrl, whatsappDigits } from '@/lib/social'
-import { normalizeHost } from '@/lib/tenant'
+import { canEditStore, normalizeHost } from '@/lib/tenant'
 import {
   BUTTON_OPTIONS,
   CARD_OPTIONS,
@@ -16,6 +19,9 @@ import {
 const COLOR_FIELD = '/components/admin/ColorField#ColorField'
 const CHOICE_FIELD = '/components/admin/ChoiceField#ChoiceField'
 const FONT_FIELD = '/components/admin/FontField#FontField'
+
+// Payment settings change only for people who manage that store.
+const storeEditorOnly: FieldAccess = ({ req, id }) => canEditStore(req.user, Number(id))
 
 // One document per store. Everything a store looks like and charges lives here.
 export const Tenants: CollectionConfig = {
@@ -42,6 +48,7 @@ export const Tenants: CollectionConfig = {
     update: isLoggedIn,
   },
   hooks: {
+    beforeChange: [connectZiina],
     beforeValidate: [
       // Normalize domains and keep each one owned by a single store.
       async ({ data, originalDoc, req }) => {
@@ -277,6 +284,64 @@ export const Tenants: CollectionConfig = {
             { name: 'locale', type: 'text', defaultValue: 'en-PK' },
             { name: 'codEnabled', label: 'Cash on delivery enabled', type: 'checkbox', defaultValue: true },
             { name: 'codFee', label: 'Cash on delivery fee', type: 'number', defaultValue: 0, min: 0 },
+            {
+              type: 'collapsible',
+              label: 'Card payments (Ziina)',
+              admin: {
+                initCollapsed: true,
+                description:
+                  'Shoppers pay by card, Apple Pay or Google Pay on Ziina\'s own page and the money goes to your Ziina account. AED stores only.',
+              },
+              fields: [
+                {
+                  name: 'ziinaEnabled',
+                  label: 'Card payments with Ziina enabled',
+                  type: 'checkbox',
+                  defaultValue: false,
+                  access: { update: storeEditorOnly },
+                },
+                {
+                  name: 'ziinaTestMode',
+                  label: 'Test mode',
+                  type: 'checkbox',
+                  defaultValue: true,
+                  access: { update: storeEditorOnly },
+                  admin: { description: 'Any card works and no money moves. Turn off to take real payments.' },
+                },
+                {
+                  name: 'ziinaApiKeyInput',
+                  label: 'Ziina API key',
+                  type: 'text',
+                  virtual: true,
+                  access: { update: storeEditorOnly },
+                  admin: {
+                    autoComplete: 'off',
+                    description:
+                      'Create it in the Ziina dashboard under Developers, with the write_payment_intents and write_webhooks scopes. Paste it to connect or replace the key. It is stored encrypted and never shown again. Each Ziina account can be connected to one store only.',
+                  },
+                },
+                {
+                  name: 'ziinaKeyHint',
+                  label: 'Connected key',
+                  type: 'text',
+                  admin: { readOnly: true },
+                },
+                {
+                  name: 'ziinaApiKeyEncrypted',
+                  type: 'text',
+                  // Never returned by the API. The connectZiina hook overwrites whatever a client sends here.
+                  access: { read: () => false },
+                  admin: { hidden: true },
+                },
+                {
+                  name: 'ziinaWebhookSecret',
+                  type: 'text',
+                  // Never returned by the API. The connectZiina hook overwrites whatever a client sends here.
+                  access: { read: () => false },
+                  admin: { hidden: true },
+                },
+              ],
+            },
             { name: 'shippingFee', type: 'number', defaultValue: 0, min: 0 },
             {
               name: 'freeShippingThreshold',
