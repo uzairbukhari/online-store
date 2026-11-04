@@ -22,6 +22,17 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // admin.libaasbyemaan.com is the admin panel only: its root opens the admin, not a storefront.
+  async redirects() {
+    return [
+      {
+        source: '/',
+        has: [{ type: 'host', value: 'admin.libaasbyemaan.com' }],
+        destination: '/admin',
+        permanent: false,
+      },
+    ]
+  },
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {
       '.cjs': ['.cts', '.cjs'],
