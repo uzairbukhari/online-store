@@ -4,6 +4,7 @@ import { toast, useConfig, useDocumentInfo, useFormFields } from '@payloadcms/ui
 import { useRouter } from 'next/navigation'
 import type { UIFieldClientComponent } from 'payload'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 const MAX_BYTES = 5 * 1024 * 1024
 // FLUX needs a reference under 512x512; the Worker cannot resize, so the browser does.
@@ -37,6 +38,57 @@ const styles = {
     width: '100%', minHeight: 200, padding: 12, borderRadius: 10, border: '1px solid var(--theme-elevation-150)',
     background: 'var(--theme-bg)', color: 'var(--theme-text)', font: 'inherit', fontSize: 14, resize: 'vertical' as const,
   },
+}
+
+// Full-screen loader that blocks every click and key while the draft is being made (it can take up to a minute).
+function BusyOverlay({ extra }: { extra: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null
+    ref.current?.focus()
+    const stop = (e: KeyboardEvent) => {
+      // Keep focus out of the form underneath; Escape and Tab do nothing until it finishes.
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    const guard = (e: BeforeUnloadEvent) => e.preventDefault()
+    document.addEventListener('keydown', stop, true)
+    window.addEventListener('beforeunload', guard)
+    return () => {
+      document.removeEventListener('keydown', stop, true)
+      window.removeEventListener('beforeunload', guard)
+      previous?.focus?.()
+    }
+  }, [])
+
+  return createPortal(
+    <div
+      ref={ref}
+      tabIndex={-1}
+      role="alertdialog"
+      aria-modal="true"
+      aria-live="assertive"
+      aria-busy="true"
+      aria-label="Generating your product"
+      style={{
+        position: 'fixed', inset: 0, zIndex: 2147483000, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: 'rgba(20, 14, 12, 0.55)', backdropFilter: 'blur(2px)', cursor: 'progress', outline: 'none',
+      }}
+    >
+      <style>{'@keyframes gen-ai-spin{to{transform:rotate(360deg)}}'}</style>
+      <div style={{ background: 'var(--theme-bg)', color: 'var(--theme-text)', borderRadius: 16, padding: '28px 36px', maxWidth: 420, textAlign: 'center', boxShadow: '0 20px 60px rgba(0,0,0,.35)' }}>
+        <div
+          aria-hidden="true"
+          style={{ width: 44, height: 44, margin: '0 auto 16px', borderRadius: '50%', border: '4px solid var(--theme-elevation-150)', borderTopColor: 'var(--counter-accent, #b82b5e)', animation: 'gen-ai-spin 0.9s linear infinite' }}
+        />
+        <p style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Creating your product…</p>
+        <p style={{ margin: '8px 0 0', fontSize: 14, color: 'var(--theme-elevation-600)' }}>
+          Reading the photo and writing the details{extra ? ', then making extra photos' : ''}. This can take up to a minute. Please keep this page open.
+        </p>
+      </div>
+    </div>,
+    document.body,
+  )
 }
 
 // Add Product page: upload a photo, describe the product, get a draft opened for review.
@@ -102,6 +154,8 @@ export const GenerateWithAI: UIFieldClientComponent = () => {
     }
   }
 
+  const overlay = busy ? <BusyOverlay extra={extra} /> : null
+
   if (!open) {
     return (
       <div style={{ ...styles.card, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
@@ -117,7 +171,8 @@ export const GenerateWithAI: UIFieldClientComponent = () => {
   }
 
   return (
-    <div style={styles.card}>
+    <div style={styles.card} aria-disabled={busy}>
+      {overlay}
       <p style={styles.title}>✨ Generate product with AI</p>
       <p style={styles.hint}>
         You get a draft with title, description, details, colors and category. Nothing is published until you say so.

@@ -154,6 +154,18 @@ $input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type=
   box-shadow: 0 12px 32px rgba(27, 25, 23, 0.16) !important;
 }
 
+// Menus in the edit page's sidebar (Status, Category) sit near the bottom of the screen, where a menu that opens
+// downward runs off it and shows only the first option. Open them upward instead, with their own scroll.
+.document-fields__sidebar .rs__menu {
+  top: auto !important;
+  bottom: calc(100% + 4px) !important;
+  margin: 0 !important;
+}
+
+.rs__menu-list {
+  max-height: 260px !important;
+}
+
 .rs__option--is-focused {
   background: var(--counter-accent-soft) !important;
 }
