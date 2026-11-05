@@ -218,6 +218,19 @@ export interface Tenant {
   announcement?: string | null;
   announcementHref?: string | null;
   /**
+   * Text on the big banner at the top of the home page. Leave a box empty to use the home page content as designed.
+   */
+  homeHero?: {
+    /**
+     * Small label above the heading, e.g. "New Collection"
+     */
+    eyebrow?: string | null;
+    heading?: string | null;
+    subheading?: string | null;
+    ctaLabel?: string | null;
+    secondaryLabel?: string | null;
+  };
+  /**
    * Hostnames that serve this store, e.g. www.mydresses.com
    */
   domains?:
@@ -1161,6 +1174,15 @@ export interface TenantsSelect<T extends boolean = true> {
   icon?: T;
   announcement?: T;
   announcementHref?: T;
+  homeHero?:
+    | T
+    | {
+        eyebrow?: T;
+        heading?: T;
+        subheading?: T;
+        ctaLabel?: T;
+        secondaryLabel?: T;
+      };
   domains?:
     | T
     | {

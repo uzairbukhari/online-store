@@ -119,6 +119,24 @@ export const Tenants: CollectionConfig = {
               ],
             },
             {
+              name: 'homeHero',
+              label: 'Home page hero text',
+              type: 'group',
+              admin: { description: 'Text on the big banner at the top of the home page. Leave a box empty to use the home page content as designed.' },
+              fields: [
+                { name: 'eyebrow', type: 'text', admin: { description: 'Small label above the heading, e.g. "New Collection"' } },
+                { name: 'heading', type: 'text' },
+                { name: 'subheading', type: 'text' },
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'ctaLabel', label: 'Main button text', type: 'text' },
+                    { name: 'secondaryLabel', label: 'Second button text', type: 'text' },
+                  ],
+                },
+              ],
+            },
+            {
               name: 'domains',
               type: 'array',
               // Only super admins route hostnames, so a store admin cannot claim another store's domain.
