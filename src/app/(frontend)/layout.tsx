@@ -111,7 +111,12 @@ export default async function StoreLayout({ children }: { children: React.ReactN
                       />
                     )}
                     {/* A square mark needs the name beside it to read as a brand. */}
-                    {!wideLogo && <span>{store.name}</span>}
+                    {!wideLogo && (
+                      <span className="flex flex-col leading-tight">
+                        <span>{store.name}</span>
+                        {store.tagline && <span className="hidden text-[11px] font-normal tracking-wide text-muted sm:block">{store.tagline}</span>}
+                      </span>
+                    )}
                   </Link>
                 </div>
                 <nav className="hidden items-center gap-1 text-sm md:flex">

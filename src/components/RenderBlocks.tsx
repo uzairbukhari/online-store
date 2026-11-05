@@ -7,7 +7,7 @@ import { getCategories, getProducts } from '@/lib/store'
 import type { Page, Tenant } from '@/payload-types'
 import { FeatureIcon } from './FeatureIcon'
 import { ProductGrid } from './ProductCard'
-import { Prose } from './Prose'
+import { fillTokens, Prose, storeTokens } from './Prose'
 
 type Block = NonNullable<Page['layout']>[number]
 
@@ -20,6 +20,10 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
       const height = { medium: 'min-h-[50vh]', tall: 'min-h-[72vh]', screen: 'min-h-[calc(100svh-7.5rem)]' }[
         block.height ?? 'tall'
       ]
+      // {{tagline}}, {{store}} etc. in hero text follow the store settings.
+      const tokens = storeTokens(store)
+      const heading = fillTokens(block.heading, tokens)
+      const subheading = block.subheading ? fillTokens(block.subheading, tokens) : block.subheading
       const text = (
         <>
           {block.eyebrow && (
@@ -29,10 +33,10 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
             </p>
           )}
           <h1 className="rise max-w-4xl text-5xl leading-[0.98] [animation-delay:80ms] sm:text-7xl lg:text-8xl">
-            <HeroHeading text={block.heading} gradient={!lightText} />
+            <HeroHeading text={heading} gradient={!lightText} />
           </h1>
-          {block.subheading && (
-            <p className="rise max-w-xl text-lg opacity-90 [animation-delay:160ms]">{block.subheading}</p>
+          {subheading && (
+            <p className="rise max-w-xl text-lg opacity-90 [animation-delay:160ms]">{subheading}</p>
           )}
           {(block.ctaLabel || block.secondaryLabel) && (
             <div className={`rise flex flex-wrap gap-3 [animation-delay:240ms] ${centered ? 'justify-center' : ''}`}>

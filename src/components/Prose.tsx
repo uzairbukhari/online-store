@@ -10,6 +10,7 @@ export const storeTokens = (store: Tenant): Record<string, string> => {
   const money = (value: number | null | undefined) => (value ? `${store.currency} ${value}` : '')
   return {
     store: store.name,
+    tagline: store.tagline ?? '',
     email: store.notificationEmail ?? '',
     whatsapp: store.whatsappNumber ?? '',
     whatsapp_url: whatsappLink(store.whatsappNumber, store.whatsappMessage) ?? '',
@@ -20,7 +21,7 @@ export const storeTokens = (store: Tenant): Record<string, string> => {
   }
 }
 
-const fillTokens = (text: string, tokens: Record<string, string>) =>
+export const fillTokens = (text: string, tokens: Record<string, string>) =>
   text.replace(/\{\{(\w+)\}\}/g, (match, key: string) => (key in tokens ? tokens[key] : match))
 
 // **bold**, *italic* and [label](href). Links go through safeHref, so javascript: URLs are dropped.
