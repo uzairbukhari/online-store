@@ -77,7 +77,7 @@ export const exchangeCodeForEmail = async ({ code, request }: { code: string; re
 
 // Starts a normal Payload session for the user, exactly like a password login would,
 // so the admin's logout, token refresh and session list keep working.
-export const createSessionCookie = async (payload: Payload, email: string): Promise<string | null> => {
+export const createSessionToken = async (payload: Payload, email: string): Promise<string | null> => {
   const collectionConfig = payload.collections.users.config
   const req = await createLocalReq({}, payload)
   const user = await payload.db.findOne<{ id: number; lockUntil?: string | null }>({
@@ -95,9 +95,62 @@ export const createSessionCookie = async (payload: Payload, email: string): Prom
     secret: payload.secret,
     tokenExpiration: collectionConfig.auth.tokenExpiration,
   })
+  return token
+}
+
+export const createSessionCookie = async (payload: Payload, email: string): Promise<string | null> => {
+  const token = await createSessionToken(payload, email)
+  if (!token) return null
+  const collectionConfig = payload.collections.users.config
   return generatePayloadCookie({
     collectionAuthConfig: collectionConfig.auth,
     cookiePrefix: payload.config.cookiePrefix,
     token,
   }) as string
+}
+
+// ---- Android app sign-in -------------------------------------------------------------------
+// The app opens the normal Google sign-in in a browser tab with a hash of a secret it keeps
+// (the challenge). The callback hands back a short-lived signed code instead of a cookie, and the
+// app swaps code + secret for the session token. A stolen redirect is useless without the secret.
+
+export const APP_REDIRECT = 'storeadmin://auth'
+const APP_CODE_SECONDS = 120
+const encoder = new TextEncoder()
+
+const toBase64Url = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+
+const hmac = async (secret: string, data: string) => {
+  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  return toBase64Url(new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(data))))
+}
+
+// A challenge is the base64url SHA-256 of the app's secret: always 43 characters.
+export const isAppChallenge = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value)
+
+export const sha256Base64Url = async (value: string) =>
+  toBase64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(value))))
+
+export const createAppCode = async ({ email, challenge, secret }: { email: string; challenge: string; secret: string }) => {
+  const body = toBase64Url(encoder.encode(JSON.stringify({ email, challenge, exp: Math.floor(Date.now() / 1000) + APP_CODE_SECONDS })))
+  return `${body}.${await hmac(secret, body)}`
+}
+
+// Returns the email the code was issued for, or null when it is forged, expired or the secret does not match.
+export const redeemAppCode = async ({ code, verifier, secret }: { code: string; verifier: string; secret: string }): Promise<string | null> => {
+  const [body, signature] = code.split('.')
+  if (!body || !signature || signature !== (await hmac(secret, body))) return null
+  try {
+    const part = body.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(body.length / 4) * 4, '=')
+    const claims = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part), (c) => c.charCodeAt(0)))) as {
+      email?: string
+      challenge?: string
+      exp?: number
+    }
+    if (!claims.email || typeof claims.exp !== 'number' || claims.exp * 1000 < Date.now()) return null
+    return claims.challenge === (await sha256Base64Url(verifier)) ? claims.email : null
+  } catch {
+    return null
+  }
 }

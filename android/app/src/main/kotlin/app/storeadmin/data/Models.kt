@@ -1,0 +1,154 @@
+package app.storeadmin.data
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class Page<T>(
+    val docs: List<T> = emptyList(),
+    val totalDocs: Int = 0,
+    val hasNextPage: Boolean = false,
+    val page: Int = 1,
+)
+
+@Serializable
+data class OrderItem(
+    val title: String = "",
+    val size: String? = null,
+    val color: String? = null,
+    val unitPrice: Double = 0.0,
+    val quantity: Int = 1,
+    val lineTotal: Double = 0.0,
+)
+
+@Serializable
+data class Order(
+    val id: Int,
+    val orderNumber: String = "",
+    val status: String = "pending",
+    val paymentMethod: String = "cod",
+    val paymentStatus: String = "not_required",
+    val customerName: String = "",
+    val phone: String = "",
+    val email: String? = null,
+    val address: String = "",
+    val city: String = "",
+    val country: String = "",
+    val notes: String? = null,
+    val items: List<OrderItem> = emptyList(),
+    val subtotal: Double = 0.0,
+    val shippingFee: Double = 0.0,
+    val codFee: Double = 0.0,
+    val total: Double = 0.0,
+    val currency: String = "",
+    val createdAt: String = "",
+    val tenant: Int? = null,
+)
+
+@Serializable
+data class Media(
+    val id: Int,
+    val url: String? = null,
+    val alt: String? = null,
+)
+
+@Serializable
+data class Ref(val id: Int, val title: String? = null)
+
+@Serializable
+data class SizeValue(val value: String = "")
+
+@Serializable
+data class ColorValue(val name: String = "", val hex: String? = null)
+
+@Serializable
+data class Product(
+    val id: Int,
+    val title: String = "",
+    val description: String? = null,
+    val price: Double = 0.0,
+    val compareAtPrice: Double? = null,
+    val stock: Int? = null,
+    val sku: String? = null,
+    val status: String = "draft",
+    val featured: Boolean = false,
+    val category: Ref? = null,
+    val images: List<Media> = emptyList(),
+    val sizes: List<SizeValue> = emptyList(),
+    val colors: List<ColorValue> = emptyList(),
+    val tenant: Int? = null,
+)
+
+/** What the editor sends; null stock means unlimited. */
+data class ProductDraft(
+    val title: String,
+    val description: String,
+    val price: Double,
+    val compareAtPrice: Double?,
+    val stock: Int?,
+    val sku: String,
+    val status: String,
+    val featured: Boolean,
+    val categoryId: Int?,
+    val sizes: List<String>,
+    val imageIds: List<Int>,
+)
+
+@Serializable
+data class Category(
+    val id: Int,
+    val title: String = "",
+    val slug: String? = null,
+    val tenant: Int? = null,
+)
+
+@Serializable
+data class Store(
+    val id: Int,
+    val name: String = "",
+    val slug: String = "",
+    val currency: String = "",
+    val codEnabled: Boolean = true,
+    val codFee: Double = 0.0,
+    val shippingFee: Double = 0.0,
+    val freeShippingThreshold: Double? = null,
+    val notificationEmail: String? = null,
+)
+
+data class StoreSettings(
+    val codEnabled: Boolean,
+    val codFee: Double,
+    val shippingFee: Double,
+    val freeShippingThreshold: Double?,
+    val notificationEmail: String,
+)
+
+@Serializable
+data class Account(
+    val id: Int = 0,
+    val email: String = "",
+    val roles: List<String> = emptyList(),
+) {
+    val isSuperAdmin get() = "super-admin" in roles
+}
+
+data class Today(
+    val pending: List<Order>,
+    val pendingCount: Int,
+    val weekOrders: Int,
+    val weekSales: Double,
+    val salesByDay: List<Double>,
+    val currency: String,
+    val lowStock: List<Product>,
+)
+
+val ORDER_STATUSES = listOf("pending", "confirmed", "shipped", "delivered", "cancelled")
+
+fun statusLabel(status: String) = status.replaceFirstChar { it.uppercase() }
+
+fun paymentLabel(order: Order): String = when (order.paymentStatus) {
+    "paid" -> "Paid by card"
+    "awaiting_payment" -> "Waiting for card payment"
+    "failed" -> "Card payment failed"
+    "refunded" -> "Refunded"
+    else -> "Cash on delivery"
+}

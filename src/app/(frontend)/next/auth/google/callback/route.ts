@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers'
 
-import { createSessionCookie, exchangeCodeForEmail, GOOGLE_STATE_COOKIE } from '@/lib/googleAuth'
+import { APP_REDIRECT, createAppCode, createSessionCookie, exchangeCodeForEmail, GOOGLE_STATE_COOKIE, isAppChallenge } from '@/lib/googleAuth'
 import { getPayloadClient } from '@/lib/store'
 
 const back = (request: Request, path: string, setCookie?: string) => {
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   const raw = jar.get(GOOGLE_STATE_COOKIE)?.value
   jar.delete({ name: GOOGLE_STATE_COOKIE, path: '/next/auth/google/callback' })
 
-  let saved: { state?: string; returnTo?: string } = {}
+  let saved: { state?: string; returnTo?: string; app?: string } = {}
   try {
     saved = raw ? JSON.parse(raw) : {}
   } catch {}
@@ -27,6 +27,15 @@ export async function GET(request: Request) {
 
   const email = await exchangeCodeForEmail({ code, request })
   if (!email) return back(request, '/admin/login?google=failed')
+
+  // Android app sign-in: hand the app a short-lived code instead of a browser cookie.
+  if (isAppChallenge(saved.app)) {
+    const payload = await getPayloadClient()
+    const known = await payload.count({ collection: 'users', where: { email: { equals: email } }, overrideAccess: true })
+    if (!known.totalDocs) return back(request, `${APP_REDIRECT}?error=no-account`)
+    const code = await createAppCode({ email, challenge: saved.app, secret: payload.secret })
+    return back(request, `${APP_REDIRECT}?code=${encodeURIComponent(code)}`)
+  }
 
   const cookie = await createSessionCookie(await getPayloadClient(), email)
   if (!cookie) return back(request, '/admin/login?google=no-account')
