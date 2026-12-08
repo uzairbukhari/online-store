@@ -33,7 +33,7 @@ class NewOrderWorker(context: Context, params: WorkerParameters) : CoroutineWork
             // The first run only records where we are, so old orders do not flood the phone.
             if (last >= 0) {
                 val fresh = page.docs.filter { it.id > last }
-                if (fresh.isNotEmpty()) notify(fresh.size, fresh.first().customerName, fresh.first().orderNumber)
+                if (fresh.isNotEmpty()) notify(fresh.size, fresh.first().customerName, fresh.first().orderNumber, fresh.first().id)
             }
             Result.success()
         } catch (e: Exception) {
@@ -41,13 +41,16 @@ class NewOrderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         }
     }
 
-    private fun notify(count: Int, customer: String, number: String) {
+    private fun notify(count: Int, customer: String, number: String, orderId: Int) {
         val context = applicationContext
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
             android.os.Build.VERSION.SDK_INT >= 33
         ) return
         val open = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK },
+            context, 0, Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
+                if (count == 1) putExtra(MainActivity.EXTRA_ORDER_ID, orderId)
+            },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(context, CHANNEL)

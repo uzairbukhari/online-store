@@ -50,7 +50,7 @@ import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 
 @Composable
-fun ProductsScreen(repo: AdminRepository, storeId: Int, onOpen: (Int?) -> Unit, refreshKey: Int) {
+fun ProductsScreen(repo: AdminRepository, storeId: Int, currency: String, onOpen: (Int?) -> Unit, refreshKey: Int) {
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var searchText by rememberSaveable { mutableStateOf("") }
@@ -102,7 +102,7 @@ fun ProductsScreen(repo: AdminRepository, storeId: Int, onOpen: (Int?) -> Unit, 
                     products.isEmpty() && error != null -> MessageState(title = "Couldn't load products", body = error!!, action = "Try again") { loadMore(reset = true) }
                     products.isEmpty() -> MessageState(title = "No products", body = if (query.isNotBlank() || filter != null) "Try another filter or search." else "Tap New product to add your first one.")
                     else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(products, key = { it.id }) { product -> ProductRow(product, repo.imageBase) { onOpen(product.id) } }
+                        items(products, key = { it.id }) { product -> ProductRow(product, repo.imageBase, currency) { onOpen(product.id) } }
                         item {
                             when {
                                 loading -> Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator() }
@@ -124,7 +124,7 @@ fun ProductsScreen(repo: AdminRepository, storeId: Int, onOpen: (Int?) -> Unit, 
 }
 
 @Composable
-fun ProductRow(product: Product, imageBase: String, onClick: () -> Unit) {
+fun ProductRow(product: Product, imageBase: String, currency: String, onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth().clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Thumb(product.images.firstOrNull()?.url, imageBase, Modifier.size(72.dp))
@@ -135,7 +135,7 @@ fun ProductRow(product: Product, imageBase: String, onClick: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(money(product.price, ""), style = MaterialTheme.typography.titleSmall)
+                    Text(money(product.price, currency), style = MaterialTheme.typography.titleSmall)
                     val stock = product.stock
                     Text(
                         when { stock == null -> "In stock"; stock == 0 -> "Sold out"; else -> "$stock left" },

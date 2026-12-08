@@ -25,7 +25,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +62,8 @@ fun AdminShell(
     biometricOn: Boolean,
     notificationsOn: Boolean,
     initialTab: Tab = Tab.Today,
+    openOrderId: Int? = null,
+    onOrderOpened: () -> Unit = {},
     onStoreChange: (Int) -> Unit,
     onBiometric: (Boolean) -> Unit,
     onNotifications: (Boolean) -> Unit,
@@ -76,6 +80,11 @@ fun AdminShell(
     val currentStore = stores.firstOrNull { it.id == storeId } ?: stores.singleOrNull()
     val effectiveStoreId = currentStore?.id ?: storeId
     var storeMenu by remember { mutableStateOf(false) }
+    var pickStore by remember { mutableStateOf(false) }
+    val currency = currentStore?.currency ?: stores.firstOrNull()?.currency.orEmpty()
+    // With several stores and "All stores" selected, new items would have no store to go into.
+    val canCreate = effectiveStoreId > 0 || stores.size <= 1
+    LaunchedEffect(openOrderId) { if (openOrderId != null) { detail = Detail.OrderDetail(openOrderId); onOrderOpened() } }
 
     BackHandler(enabled = detail != null) { detail = null }
     BackHandler(enabled = detail == null && tab != Tab.Today) { tab = Tab.Today }
@@ -111,11 +120,19 @@ fun AdminShell(
                 when (tab) {
                     Tab.Today -> TodayScreen(repo, effectiveStoreId, onOpenOrder = { detail = Detail.OrderDetail(it) }, onOpenProduct = { detail = Detail.ProductEditor(it) }, onSeeOrders = { tab = Tab.Orders }, refreshKey = refreshKey)
                     Tab.Orders -> OrdersScreen(repo, effectiveStoreId, onOpen = { detail = Detail.OrderDetail(it) }, refreshKey = refreshKey)
-                    Tab.Products -> ProductsScreen(repo, effectiveStoreId, onOpen = { detail = Detail.ProductEditor(it) }, refreshKey = refreshKey)
-                    Tab.Categories -> CategoriesScreen(repo, effectiveStoreId)
+                    Tab.Products -> ProductsScreen(repo, effectiveStoreId, currency, onOpen = { id -> if (id == null && !canCreate) pickStore = true else detail = Detail.ProductEditor(id) }, refreshKey = refreshKey)
+                    Tab.Categories -> CategoriesScreen(repo, effectiveStoreId, canCreate, onNeedStore = { pickStore = true })
                     Tab.More -> MoreScreen(account, currentStore, serverUrl, biometricAvailable, biometricOn, notificationsOn, onBiometric, onNotifications, onOpenSettings = { detail = Detail.Settings }, onSignOut = onSignOut)
                 }
             }
         }
+    }
+    if (pickStore) {
+        AlertDialog(
+            onDismissRequest = { pickStore = false },
+            title = { Text("Choose a store first") },
+            text = { Text("Tap the store name at the top and pick the store this should be added to.") },
+            confirmButton = { TextButton(onClick = { pickStore = false }) { Text("OK") } },
+        )
     }
 }

@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Bundle
 import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
@@ -39,9 +40,11 @@ import java.security.SecureRandom
 class MainActivity : FragmentActivity() {
     private var signInCode by mutableStateOf<String?>(null)
     private var signInError by mutableStateOf<String?>(null)
+    private var openOrderId by mutableStateOf<Int?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         handleLink(intent)
         val app = application as StoreAdminApp
         setContent {
@@ -55,6 +58,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun handleLink(intent: Intent?) {
+        intent?.getIntExtra(EXTRA_ORDER_ID, -1)?.takeIf { it > 0 }?.let { openOrderId = it }
         val data = intent?.data ?: return
         if (data.scheme != "storeadmin") return
         data.getQueryParameter("code")?.let { signInCode = it }
@@ -126,6 +130,8 @@ class MainActivity : FragmentActivity() {
                 biometricAvailable = canLock,
                 biometricOn = biometricOn,
                 notificationsOn = notificationsOn,
+                openOrderId = openOrderId,
+                onOrderOpened = { openOrderId = null },
                 onStoreChange = { session.selectedStoreId = it },
                 onBiometric = { session.biometricLock = it; biometricOn = it },
                 onNotifications = { session.notificationsOn = it; notificationsOn = it; NewOrderWorker.schedule(app, it) },
@@ -157,4 +163,8 @@ class MainActivity : FragmentActivity() {
 
     private fun sha256(value: String): String =
         Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(value.toByteArray()), Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+
+    companion object {
+        const val EXTRA_ORDER_ID = "orderId"
+    }
 }

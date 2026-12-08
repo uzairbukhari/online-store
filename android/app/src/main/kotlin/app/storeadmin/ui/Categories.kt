@@ -34,7 +34,7 @@ import app.storeadmin.data.Category
 import kotlinx.coroutines.launch
 
 @Composable
-fun CategoriesScreen(repo: AdminRepository, storeId: Int) {
+fun CategoriesScreen(repo: AdminRepository, storeId: Int, canCreate: Boolean = true, onNeedStore: () -> Unit = {}) {
     val loader = rememberLoader(storeId) { repo.categories(storeId.takeIf { it > 0 }) }
     val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf<Category?>(null) }
@@ -57,7 +57,7 @@ fun CategoriesScreen(repo: AdminRepository, storeId: Int) {
                 }
             }
         }
-        FloatingActionButton(onClick = { adding = true }, modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) { Icon(Icons.Outlined.Add, "Add category") }
+        FloatingActionButton(onClick = { if (canCreate) adding = true else onNeedStore() }, modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) { Icon(Icons.Outlined.Add, "Add category") }
         if (error != null) Text(error!!, Modifier.align(Alignment.BottomStart).padding(16.dp), color = androidx.compose.material3.MaterialTheme.colorScheme.error)
     }
 

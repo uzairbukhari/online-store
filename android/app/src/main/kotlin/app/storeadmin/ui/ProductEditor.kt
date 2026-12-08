@@ -251,7 +251,7 @@ private fun ProductForm(
 
 private fun trim(value: Double) = if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
 
-/** Shrinks a photo to at most 1600 px on the long side so uploads stay quick on mobile data. */
+/** Shrinks a photo to at most 1600 px on the long side and turns it upright, so uploads stay quick on mobile data. */
 private fun compress(context: Context, uri: Uri): Pair<ByteArray, String> {
     val resolver = context.contentResolver
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -260,8 +260,18 @@ private fun compress(context: Context, uri: Uri): Pair<ByteArray, String> {
     while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 3200) sample *= 2
     val bitmap = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
         ?: error("Couldn't read that photo.")
+    val orientation = resolver.openInputStream(uri)?.use {
+        runCatching { android.media.ExifInterface(it).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL) }.getOrNull()
+    } ?: android.media.ExifInterface.ORIENTATION_NORMAL
+    val matrix = android.graphics.Matrix()
+    when (orientation) {
+        android.media.ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+        android.media.ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+        android.media.ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+    }
     val scale = 1600f / maxOf(bitmap.width, bitmap.height)
-    val scaled = if (scale < 1f) Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt(), (bitmap.height * scale).toInt(), true) else bitmap
+    if (scale < 1f) matrix.postScale(scale, scale)
+    val scaled = if (matrix.isIdentity) bitmap else Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
     val out = ByteArrayOutputStream()
     scaled.compress(Bitmap.CompressFormat.JPEG, 85, out)
     return out.toByteArray() to "product-${System.currentTimeMillis()}.jpg"
