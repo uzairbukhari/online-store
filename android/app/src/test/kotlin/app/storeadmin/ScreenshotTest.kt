@@ -28,7 +28,7 @@ import java.io.File
 /** Renders every screen with sample data and saves pictures to build/screenshots for review. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-420dpi")
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-420dpi", application = android.app.Application::class)
 class ScreenshotTest {
     @get:Rule val rule = createComposeRule()
 
