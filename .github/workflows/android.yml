@@ -32,7 +32,13 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Render every screen
-        run: gradle --no-daemon testDebugUnitTest
+        # The test tool downloads Android files from Maven Central at run time; retry on a network hiccup.
+        run: |
+          for attempt in 1 2 3; do
+            gradle --no-daemon testDebugUnitTest && exit 0
+            echo "Attempt $attempt failed"
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
