@@ -28,6 +28,13 @@ jobs:
           gradle-version: 8.14.3
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
+      - name: Render every screen
+        run: gradle --no-daemon testDebugUnitTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: android/app/build/screenshots
       - uses: actions/upload-artifact@v4
         with:
           name: store-admin-debug-apk
