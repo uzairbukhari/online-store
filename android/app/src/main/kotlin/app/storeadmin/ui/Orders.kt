@@ -150,7 +150,7 @@ fun OrderCard(order: Order, onClick: () -> Unit) {
             Text(order.customerName, style = MaterialTheme.typography.bodyLarge)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    "${order.items.sumOf { it.quantity }} items · ${order.city} · ${timeAgo(order.createdAt)}",
+                    "${order.items.sumOf { it.quantity }.let { n -> if (n == 1) "1 item" else "$n items" }} · ${order.city} · ${timeAgo(order.createdAt)}",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(money(order.total, order.currency), style = MaterialTheme.typography.titleSmall)
@@ -162,7 +162,7 @@ fun OrderCard(order: Order, onClick: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun OrderDetailScreen(repo: AdminRepository, id: Int, onBack: () -> Unit, onChanged: () -> Unit) {
     val loader = rememberLoader(id) { repo.order(id) }
@@ -210,7 +210,7 @@ fun OrderDetailScreen(repo: AdminRepository, id: Int, onBack: () -> Unit, onChan
                             Text("${order.address}, ${order.city}, ${order.country}")
                             if (!order.notes.isNullOrBlank()) Text("Note: ${order.notes}", color = MaterialTheme.colorScheme.tertiary)
                             Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { open(context, Intent(Intent.ACTION_DIAL, Uri.parse("tel:${order.phone}"))) }) {
                                     Icon(Icons.Outlined.Call, null); Spacer(Modifier.padding(2.dp)); Text("Call")
                                 }

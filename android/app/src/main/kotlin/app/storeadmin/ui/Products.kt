@@ -1,5 +1,6 @@
 package app.storeadmin.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -154,7 +155,7 @@ fun Thumb(path: String?, imageBase: String, modifier: Modifier) {
     val url = path?.let { if (it.startsWith("http")) it else imageBase + it }
     Box(modifier.clip(RoundedCornerShape(12.dp)).let { it }, contentAlignment = Alignment.Center) {
         if (url == null) {
-            Box(Modifier.matchParentSizeCompat().clip(RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+            Box(Modifier.matchParentSizeCompat().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
                 Icon(Icons.Outlined.Image, null, tint = MaterialTheme.colorScheme.outline)
             }
         } else {

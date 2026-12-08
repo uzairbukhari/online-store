@@ -163,6 +163,7 @@ private fun ProductForm(
                     if (index == 0) Text("Main", Modifier.align(Alignment.BottomStart).padding(4.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 }
             }
+            if (images.isEmpty() && uploading == 0) item { Text("No photos yet. Add the main photo first.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp)) }
             if (uploading > 0) item { Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
