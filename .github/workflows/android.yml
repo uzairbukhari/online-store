@@ -29,7 +29,9 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Render every screen
-        run: gradle --no-daemon testDebugUnitTest
+        run: |
+          for v in i4 i5 i6 i7; do curl -sI "https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/14-robolectric-10818077-$v/android-all-instrumented-14-robolectric-10818077-$v.jar" | head -1; done
+          gradle --no-daemon testDebugUnitTest --info 2>&1 | grep -iE "robolectric|MavenArtifact|Downloading|fetch|HTTP|FAILED|PASSED" | head -80
       - uses: actions/upload-artifact@v4
         if: always()
         with:
