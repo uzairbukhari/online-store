@@ -2,16 +2,29 @@ package app.storeadmin.data
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.nullable
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonTransformingSerializer
 
 /** The server sends a related record as a bare id, or as a whole object when it is expanded; either way we want the id. */
-object IdOrObject : JsonTransformingSerializer<Int?>(Int.serializer().nullable) {
-    override fun transformDeserialize(element: JsonElement): JsonElement =
-        if (element is JsonObject) element["id"] ?: JsonNull else element
+object IdOrObject : KSerializer<Int?> {
+    private val inner = Int.serializer().nullable
+    override val descriptor: SerialDescriptor = inner.descriptor
+    override fun serialize(encoder: Encoder, value: Int?) = inner.serialize(encoder, value)
+    override fun deserialize(decoder: Decoder): Int? {
+        val input = decoder as? JsonDecoder ?: return inner.deserialize(decoder)
+        return when (val element = input.decodeJsonElement()) {
+            is JsonObject -> (element["id"] as? JsonPrimitive)?.intOrNull
+            is JsonPrimitive -> element.intOrNull
+            else -> null
+        }
+    }
 }
 
 @Serializable

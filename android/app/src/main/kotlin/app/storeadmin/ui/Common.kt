@@ -30,7 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.red
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -120,7 +120,7 @@ fun MessageState(icon: ImageVector = Icons.Outlined.Inbox, title: String, body: 
 /** Colour that goes with each order status; used for chips and the stripe on order cards. */
 @Composable
 fun statusColors(status: String): Pair<Color, Color> {
-    val dark = MaterialTheme.colorScheme.background.red < 0.3f
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.2f
     return when (status) {
         "pending" -> if (dark) Color(0xFF5A4300) to Color(0xFFFFE9B0) else Color(0xFFFBEBC4) to Color(0xFF5A3B00)
         "confirmed" -> if (dark) Color(0xFF1D3F63) to Color(0xFFD4E6FF) else Color(0xFFDCEBFF) to Color(0xFF0B3358)
