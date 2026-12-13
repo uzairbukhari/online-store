@@ -59,7 +59,7 @@ fun LoginScreen(
             }
         }
         Spacer(Modifier.height(20.dp))
-        Text("Store Admin", style = MaterialTheme.typography.headlineMedium)
+        Text("Emaan Orders", style = MaterialTheme.typography.headlineMedium)
         Text("Orders and sales, from your phone", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(36.dp))
         OutlinedTextField(url, { url = it }, label = { Text("Admin address") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = MaterialTheme.shapes.medium, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))

@@ -27,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import app.storeadmin.ui.AdminShell
 import app.storeadmin.ui.LoginScreen
@@ -43,6 +44,7 @@ class MainActivity : FragmentActivity() {
     private var openOrderId by mutableStateOf<Int?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleLink(intent)
@@ -153,13 +155,13 @@ class MainActivity : FragmentActivity() {
             }
             BiometricPrompt(this, executor, callback).authenticate(
                 BiometricPrompt.PromptInfo.Builder()
-                    .setTitle("Unlock Store Admin")
+                    .setTitle("Unlock Emaan Orders")
                     .setAllowedAuthenticators(BIOMETRIC_WEAK or DEVICE_CREDENTIAL)
                     .build(),
             )
         }
         LaunchedEffect(Unit) { prompt() }
-        MessageState(Icons.Outlined.Lock, "Store Admin is locked", "Use your fingerprint, face or screen lock to continue.", "Unlock") { prompt() }
+        MessageState(Icons.Outlined.Lock, "Emaan Orders is locked", "Use your fingerprint, face or screen lock to continue.", "Unlock") { prompt() }
     }
 
     private fun randomSecret(): String =
