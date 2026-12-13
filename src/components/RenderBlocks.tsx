@@ -3,10 +3,14 @@ import Link from 'next/link'
 
 import { mediaOf } from '@/lib/media'
 import { safeHref } from '@/lib/social'
+import { getHomeReviews, getStoreSummary } from '@/lib/reviews'
 import { getCategories, getProducts } from '@/lib/store'
 import type { Page, Tenant } from '@/payload-types'
 import { FeatureIcon } from './FeatureIcon'
 import { ProductGrid } from './ProductCard'
+import { ReviewCard } from './ReviewCard'
+import { ReviewSpotlight } from './ReviewSpotlight'
+import { Stars } from './Stars'
 import { fillTokens, Prose, storeTokens } from './Prose'
 
 type Block = NonNullable<Page['layout']>[number]
@@ -260,32 +264,72 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
           </div>
         </section>
       )
-    case 'testimonials':
-      if (!block.items?.length) return null
+    case 'testimonials': {
+      const reviews = await getHomeReviews(store.id, block.source ?? 'featured', block.limit ?? 6)
+      // Stores with no reviews yet keep showing the quotes typed into the block.
+      const legacy = reviews.length === 0 ? (block.items ?? []) : []
+      if (!reviews.length && !legacy.length) return null
+      const summary = block.showSummary !== false && reviews.length ? await getStoreSummary(store.id) : null
+      const layout = block.layout ?? 'cards'
       return (
         <section className="bg-tint">
           <div className="container-store py-16 lg:py-24">
-            {block.heading && <h2 className="reveal mb-10 text-center text-3xl sm:text-4xl">{block.heading}</h2>}
-            <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0">
-              {block.items.map((item, index) => (
-                <figure
-                  key={item.id ?? index}
-                  className="reveal surface flex w-[82%] shrink-0 snap-center flex-col gap-4 rounded-store p-6 md:w-auto"
-                >
-                  <span aria-hidden className="tracking-[0.2em] text-accent">
-                    ★★★★★
+            <div className="mb-10 flex flex-col items-center gap-3 text-center">
+              {block.eyebrow && <p className="eyebrow">{block.eyebrow}</p>}
+              {block.heading && <h2 className="reveal text-3xl sm:text-4xl">{block.heading}</h2>}
+              {summary && summary.count > 0 && (
+                <p className="flex items-center gap-3 text-sm">
+                  <Stars rating={summary.average} />
+                  <span>
+                    <strong>{summary.average.toFixed(1)}</strong> average from {summary.count} review
+                    {summary.count === 1 ? '' : 's'}
                   </span>
-                  <blockquote className="flex-1 text-lg leading-relaxed text-fg/85">&ldquo;{item.quote}&rdquo;</blockquote>
-                  <figcaption className="text-sm">
-                    <span className="font-semibold">{item.name}</span>
-                    {item.location && <span className="text-muted"> · {item.location}</span>}
-                  </figcaption>
-                </figure>
-              ))}
+                </p>
+              )}
             </div>
+            {layout === 'spotlight' && reviews.length > 0 ? (
+              <ReviewSpotlight
+                reviews={reviews.map((review) => ({
+                  id: review.id,
+                  rating: review.rating,
+                  body: review.body,
+                  name: review.customerName,
+                  meta: review.location ?? '',
+                }))}
+              />
+            ) : (
+              <div
+                className={`no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0 ${
+                  layout === 'row' ? '' : 'md:grid md:grid-cols-3 md:gap-6 md:overflow-visible'
+                }`}
+              >
+                {reviews.map((review) => (
+                  <div
+                    key={review.id}
+                    className={`shrink-0 snap-center ${layout === 'row' ? 'w-[82%] md:w-[26rem]' : 'w-[82%] md:w-auto'}`}
+                  >
+                    <ReviewCard review={review} />
+                  </div>
+                ))}
+                {legacy.map((item, index) => (
+                  <figure
+                    key={item.id ?? index}
+                    className="reveal surface flex w-[82%] shrink-0 snap-center flex-col gap-4 rounded-store p-6 md:w-auto"
+                  >
+                    <Stars rating={5} />
+                    <blockquote className="flex-1 text-lg leading-relaxed text-fg/85">&ldquo;{item.quote}&rdquo;</blockquote>
+                    <figcaption className="text-sm">
+                      <span className="font-semibold">{item.name}</span>
+                      {item.location && <span className="text-muted"> · {item.location}</span>}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       )
+    }
     case 'text':
       return (
         <section className="container-store max-w-3xl py-16">
