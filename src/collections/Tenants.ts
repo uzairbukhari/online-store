@@ -290,6 +290,18 @@ export const Tenants: CollectionConfig = {
           ],
         },
         {
+          label: 'Reviews',
+          fields: [
+            {
+              name: 'reviewsOnProductPages',
+              label: 'Show reviews on product pages',
+              type: 'checkbox',
+              defaultValue: true,
+              admin: { description: 'Stars under the product name and a Reviews area lower down the page.' },
+            },
+          ],
+        },
+        {
           label: 'Checkout',
           fields: [
             {

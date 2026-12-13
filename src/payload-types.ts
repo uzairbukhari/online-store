@@ -70,6 +70,7 @@ export interface Config {
   collections: {
     orders: Order;
     products: Product;
+    reviews: Review;
     categories: Category;
     pages: Page;
     media: Media;
@@ -85,6 +86,7 @@ export interface Config {
   collectionsSelect: {
     orders: OrdersSelect<false> | OrdersSelect<true>;
     products: ProductsSelect<false> | ProductsSelect<true>;
+    reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -311,6 +313,10 @@ export interface Tenant {
    */
   whatsappMessage?: string | null;
   /**
+   * Stars under the product name and a Reviews area lower down the page.
+   */
+  reviewsOnProductPages?: boolean | null;
+  /**
    * ISO 4217 code, e.g. PKR, USD, AED
    */
   currency: string;
@@ -491,6 +497,53 @@ export interface Category {
   createdAt: string;
 }
 /**
+ * What customers say about your store. Only reviews marked Showing appear in the store.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews".
+ */
+export interface Review {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  /**
+   * First name and initial is enough, e.g. "Ayesha K."
+   */
+  customerName: string;
+  location?: string | null;
+  /**
+   * Stars, 1 to 5
+   */
+  rating: number;
+  reviewDate?: string | null;
+  /**
+   * Paste it from WhatsApp, Instagram or an email. Keep their words.
+   */
+  body: string;
+  /**
+   * Also shows this review on that product's page.
+   */
+  product?: (number | null) | Product;
+  /**
+   * Optional. A photo from the customer. Get their OK first.
+   */
+  photos?: (number | Media)[] | null;
+  status: 'approved' | 'pending' | 'hidden';
+  /**
+   * Shown in the Customer reviews section on the home page.
+   */
+  featured?: boolean | null;
+  /**
+   * Tick only if they really ordered.
+   */
+  verifiedBuyer?: boolean | null;
+  /**
+   * Smaller numbers show first. Same number: newest first.
+   */
+  sortOrder?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
  */
@@ -622,7 +675,18 @@ export interface PromoBlock {
  * via the `definition` "TestimonialsBlock".
  */
 export interface TestimonialsBlock {
+  /**
+   * Small label above the title, e.g. "Reviews"
+   */
+  eyebrow?: string | null;
   heading?: string | null;
+  source?: ('featured' | 'latest') | null;
+  layout?: ('cards' | 'row' | 'spotlight') | null;
+  limit?: number | null;
+  showSummary?: boolean | null;
+  /**
+   * Only used when you have no reviews yet. Add real reviews under Reviews instead.
+   */
   items?:
     | {
         quote: string;
@@ -812,6 +876,10 @@ export interface PayloadLockedDocument {
         value: number | Product;
       } | null)
     | ({
+        relationTo: 'reviews';
+        value: number | Review;
+      } | null)
+    | ({
         relationTo: 'categories';
         value: number | Category;
       } | null)
@@ -970,6 +1038,26 @@ export interface ProductsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews_select".
+ */
+export interface ReviewsSelect<T extends boolean = true> {
+  tenant?: T;
+  customerName?: T;
+  location?: T;
+  rating?: T;
+  reviewDate?: T;
+  body?: T;
+  product?: T;
+  photos?: T;
+  status?: T;
+  featured?: T;
+  verifiedBuyer?: T;
+  sortOrder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "categories_select".
  */
 export interface CategoriesSelect<T extends boolean = true> {
@@ -1097,7 +1185,12 @@ export interface PromoBlockSelect<T extends boolean = true> {
  * via the `definition` "TestimonialsBlock_select".
  */
 export interface TestimonialsBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
   heading?: T;
+  source?: T;
+  layout?: T;
+  limit?: T;
+  showSummary?: T;
   items?:
     | T
     | {
@@ -1212,6 +1305,7 @@ export interface TenantsSelect<T extends boolean = true> {
   whatsappButton?: T;
   whatsappNumber?: T;
   whatsappMessage?: T;
+  reviewsOnProductPages?: T;
   currency?: T;
   locale?: T;
   codEnabled?: T;

@@ -162,13 +162,46 @@ export const FeaturesBlock: Block = {
 export const TestimonialsBlock: Block = {
   slug: 'testimonials',
   interfaceName: 'TestimonialsBlock',
+  labels: { singular: 'Customer reviews', plural: 'Customer reviews' },
   fields: [
+    { name: 'eyebrow', type: 'text', admin: { description: 'Small label above the title, e.g. "Reviews"' } },
     { name: 'heading', type: 'text', defaultValue: 'Loved by our customers' },
     {
+      type: 'row',
+      fields: [
+        {
+          name: 'source',
+          label: 'Which reviews',
+          type: 'select',
+          defaultValue: 'featured',
+          options: [
+            { label: 'Reviews I starred for the home page', value: 'featured' },
+            { label: 'Newest reviews with 4 or 5 stars', value: 'latest' },
+          ],
+        },
+        {
+          name: 'layout',
+          type: 'select',
+          defaultValue: 'cards',
+          options: [
+            { label: 'Cards', value: 'cards' },
+            { label: 'Sliding row', value: 'row' },
+            { label: 'Spotlight (one at a time)', value: 'spotlight' },
+          ],
+        },
+        { name: 'limit', label: 'How many to show', type: 'number', defaultValue: 6, min: 1, max: 12 },
+        { name: 'showSummary', label: 'Show average rating', type: 'checkbox', defaultValue: true },
+      ],
+    },
+    {
       name: 'items',
+      label: 'Older quotes typed in by hand',
       type: 'array',
-      minRows: 1,
       maxRows: 6,
+      admin: {
+        initCollapsed: true,
+        description: 'Only used when you have no reviews yet. Add real reviews under Reviews instead.',
+      },
       fields: [
         { name: 'quote', type: 'textarea', required: true },
         {

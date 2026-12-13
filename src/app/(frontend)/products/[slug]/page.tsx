@@ -8,7 +8,10 @@ import { ProductColorProvider } from '@/components/ProductColor'
 import { ProductGallery } from '@/components/ProductGallery'
 import { formatMoney } from '@/lib/money'
 import { mediaOf } from '@/lib/media'
+import { getProductReviews, summarize } from '@/lib/reviews'
 import { getProductBySlug, requireStore } from '@/lib/store'
+import { ReviewCard } from '@/components/ReviewCard'
+import { Stars } from '@/components/Stars'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -29,6 +32,10 @@ export default async function ProductPage({ params }: Props) {
   const store = await requireStore()
   const product = await getProductBySlug(store.id, slug)
   if (!product) notFound()
+
+  const showReviews = store.reviewsOnProductPages !== false
+  const reviews = showReviews ? await getProductReviews(store.id, product.id) : []
+  const rating = summarize(reviews)
 
   const money = (amount: number) => formatMoney(amount, store.currency, store.locale ?? undefined)
   const images = (product.images ?? []).map(mediaOf).filter((image) => image?.url)
@@ -72,6 +79,14 @@ export default async function ProductPage({ params }: Props) {
           <div className="surface rounded-store p-5 sm:p-8 lg:sticky lg:top-28 lg:self-start">
             {category && <p className="eyebrow mb-3">{category.title}</p>}
             <h1 className="text-4xl leading-[1.05] sm:text-5xl">{product.title}</h1>
+            {rating.count > 0 && (
+              <a href="#reviews" className="mt-3 flex items-center gap-3 text-sm no-underline">
+                <Stars rating={rating.average} />
+                <span>
+                  <strong>{rating.average.toFixed(1)}</strong> · {rating.count} review{rating.count === 1 ? '' : 's'}
+                </span>
+              </a>
+            )}
             <p className="mt-4 text-2xl font-medium">
               <span className={onSale ? 'text-accent' : ''}>{money(product.price)}</span>
               {onSale && (
@@ -142,6 +157,51 @@ export default async function ProductPage({ params }: Props) {
           </div>
         </div>
       </ProductColorProvider>
+
+      {rating.count > 0 && (
+        <section id="reviews" className="mt-16 scroll-mt-28 border-t border-line pt-10">
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                '@context': 'https://schema.org',
+                '@type': 'Product',
+                name: product.title,
+                aggregateRating: {
+                  '@type': 'AggregateRating',
+                  ratingValue: rating.average.toFixed(1),
+                  reviewCount: rating.count,
+                },
+              }).replace(/</g, '\\u003c'),
+            }}
+          />
+          <div className="grid gap-10 lg:grid-cols-[18rem_1fr]">
+            <div className="flex flex-col gap-4">
+              <h2 className="text-3xl">Reviews</h2>
+              <p className="flex items-baseline gap-3">
+                <span className="font-heading text-5xl leading-none">{rating.average.toFixed(1)}</span>
+                <span className="text-sm text-muted">out of 5 · {rating.count} review{rating.count === 1 ? '' : 's'}</span>
+              </p>
+              <ul className="flex flex-col gap-2 text-sm">
+                {([5, 4, 3, 2, 1] as const).map((stars) => (
+                  <li key={stars} className="flex items-center gap-3">
+                    <span className="w-14">{stars} star{stars === 1 ? '' : 's'}</span>
+                    <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+                      <span className="block h-full rounded-full bg-accent" style={{ width: `${(rating.counts[stars] / rating.count) * 100}%` }} />
+                    </span>
+                    <span className="w-5 text-right">{rating.counts[stars]}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              {reviews.map((review) => (
+                <ReviewCard key={review.id} review={review} showProduct={false} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   )
 }

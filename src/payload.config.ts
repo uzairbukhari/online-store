@@ -14,6 +14,7 @@ import { Media } from './collections/Media'
 import { Orders } from './collections/Orders'
 import { Pages } from './collections/Pages'
 import { Products } from './collections/Products'
+import { Reviews } from './collections/Reviews'
 import { Tenants } from './collections/Tenants'
 import { Users } from './collections/Users'
 import { MEDIA_BUCKET, neonEnv } from './lib/env'
@@ -66,7 +67,7 @@ export default buildConfig({
     },
   },
   // Order sets the sidebar: Sell first, then Storefront, then Team.
-  collections: [Orders, Products, Categories, Pages, Media, Tenants, Users],
+  collections: [Orders, Products, Reviews, Categories, Pages, Media, Tenants, Users],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
@@ -98,6 +99,7 @@ export default buildConfig({
         categories: {},
         orders: {},
         pages: {},
+        reviews: {},
         media: {},
       },
       userHasAccessToAllTenants: (user) => isSuperAdminUser(user),
