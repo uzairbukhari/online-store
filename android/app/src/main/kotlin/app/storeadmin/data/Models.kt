@@ -1,6 +1,18 @@
 package app.storeadmin.data
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.builtins.nullable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonTransformingSerializer
+
+/** The server sends a related record as a bare id, or as a whole object when it is expanded; either way we want the id. */
+object IdOrObject : JsonTransformingSerializer<Int?>(Int.serializer().nullable) {
+    override fun transformDeserialize(element: JsonElement): JsonElement =
+        if (element is JsonObject) element["id"] ?: JsonNull else element
+}
 
 @Serializable
 data class Page<T>(
@@ -41,7 +53,7 @@ data class Order(
     val total: Double = 0.0,
     val currency: String = "",
     val createdAt: String = "",
-    val tenant: Int? = null,
+    @Serializable(with = IdOrObject::class) val tenant: Int? = null,
 )
 
 @Serializable
@@ -75,7 +87,7 @@ data class Product(
     val images: List<Media> = emptyList(),
     val sizes: List<SizeValue> = emptyList(),
     val colors: List<ColorValue> = emptyList(),
-    val tenant: Int? = null,
+    @Serializable(with = IdOrObject::class) val tenant: Int? = null,
 )
 
 /** What the editor sends; null stock means unlimited. */
@@ -98,7 +110,7 @@ data class Category(
     val id: Int,
     val title: String = "",
     val slug: String? = null,
-    val tenant: Int? = null,
+    @Serializable(with = IdOrObject::class) val tenant: Int? = null,
 )
 
 @Serializable

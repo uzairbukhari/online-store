@@ -153,26 +153,26 @@ fun OrdersScreen(repo: AdminRepository, storeId: Int, onOpen: (Int) -> Unit, ref
 
 @Composable
 fun OrderCard(order: Order, onAdvance: ((String) -> Unit)? = null, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Card(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("#${order.orderNumber}", style = MaterialTheme.typography.titleMedium)
                 StatusChip(order.status)
             }
-            Text(order.customerName, style = MaterialTheme.typography.bodyLarge)
+            Text(order.customerName, style = MaterialTheme.typography.titleSmall)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
                     "${order.items.sumOf { it.quantity }.let { n -> if (n == 1) "1 item" else "$n items" }} · ${order.city} · ${timeAgo(order.createdAt)}",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(money(order.total, order.currency), style = MaterialTheme.typography.titleSmall)
+                Text(money(order.total, order.currency), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             }
             if (order.paymentMethod == "ziina") {
                 Text(paymentLabel(order), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
             }
             val next = nextStep(order.status)
             if (onAdvance != null && next != null) {
-                androidx.compose.material3.FilledTonalButton(onClick = { onAdvance(next.first) }, modifier = Modifier.fillMaxWidth()) { Text(next.second) }
+                Button(onClick = { onAdvance(next.first) }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) { Text(next.second) }
             }
         }
     }
