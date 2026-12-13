@@ -13,10 +13,22 @@ android {
         applicationId = "app.storeadmin"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
+        // Each CI run is a higher number, so a new APK always installs over the previous one.
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "0.1.0"
         // Store the admin app talks to unless the user types another address.
         buildConfigField("String", "DEFAULT_SERVER", "\"https://admin.libaasbyemaan.com\"")
+    }
+
+    // One fixed key for every build, so Android accepts each new APK as an update of the installed app.
+    // The key is in the repository on purpose: this app is installed by hand and never published to a store.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("store-admin.keystore")
+            storePassword = "storeadmin"
+            keyAlias = "storeadmin"
+            keyPassword = "storeadmin"
+        }
     }
 
     buildTypes {

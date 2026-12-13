@@ -33,7 +33,7 @@ class NewOrderWorker(context: Context, params: WorkerParameters) : CoroutineWork
             // The first run only records where we are, so old orders do not flood the phone.
             if (last >= 0) {
                 val fresh = page.docs.filter { it.id > last }
-                if (fresh.isNotEmpty()) notify(fresh.size, fresh.first().customerName, fresh.first().orderNumber, fresh.first().id)
+                if (fresh.isNotEmpty()) notify(fresh.size, fresh.first())
             }
             Result.success()
         } catch (e: Exception) {
@@ -41,7 +41,7 @@ class NewOrderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         }
     }
 
-    private fun notify(count: Int, customer: String, number: String, orderId: Int) {
+    private fun notify(count: Int, first: app.storeadmin.data.Order) {
         val context = applicationContext
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
             android.os.Build.VERSION.SDK_INT >= 33
@@ -49,14 +49,14 @@ class NewOrderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
-                if (count == 1) putExtra(MainActivity.EXTRA_ORDER_ID, orderId)
+                if (count == 1) putExtra(MainActivity.EXTRA_ORDER_ID, first.id)
             },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(if (count == 1) "New order #$number" else "$count new orders")
-            .setContentText(if (count == 1) "From $customer. Tap to confirm." else "Tap to review and confirm them.")
+            .setContentTitle(if (count == 1) "New order #${first.orderNumber} · ${app.storeadmin.ui.money(first.total, first.currency)}" else "$count new orders")
+            .setContentText(if (count == 1) listOf(first.customerName, first.city).filter { it.isNotBlank() }.joinToString(" · ") + ". Tap to confirm." else "Tap to review and confirm them.")
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

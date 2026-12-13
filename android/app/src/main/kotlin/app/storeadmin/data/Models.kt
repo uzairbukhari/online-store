@@ -131,17 +131,46 @@ data class Account(
     val isSuperAdmin get() = "super-admin" in roles
 }
 
+enum class Period(val label: String, val days: Int) {
+    Today("Today", 1),
+    Week("7 days", 7),
+    Month("30 days", 30),
+}
+
 data class Today(
     val pending: List<Order>,
     val pendingCount: Int,
-    val weekOrders: Int,
-    val weekSales: Double,
+    val orderCount: Int,
+    /** Product prices only: cancelled orders and delivery or cash-on-delivery fees are left out. */
+    val sales: Double,
+    val average: Double,
+    /** Change in sales against the period before, as a fraction (0.18 is up 18%); null when there is nothing to compare. */
+    val change: Double?,
     val salesByDay: List<Double>,
+    val toShip: Int,
+    val onTheWay: Int,
+    val delivered: Int,
     val currency: String,
     val lowStock: List<Product>,
 )
 
 val ORDER_STATUSES = listOf("pending", "confirmed", "shipped", "delivered", "cancelled")
+
+/** Names the order tabs by what happens next. */
+fun stageLabel(status: String) = when (status) {
+    "pending" -> "To confirm"
+    "confirmed" -> "To ship"
+    "shipped" -> "On the way"
+    else -> statusLabel(status)
+}
+
+/** The next status and a short button label, or null when there is no forward step. */
+fun nextStep(status: String): Pair<String, String>? = when (status) {
+    "pending" -> "confirmed" to "Confirm"
+    "confirmed" -> "shipped" to "Mark shipped"
+    "shipped" -> "delivered" to "Mark delivered"
+    else -> null
+}
 
 fun statusLabel(status: String) = status.replaceFirstChar { it.uppercase() }
 

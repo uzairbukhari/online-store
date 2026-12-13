@@ -23,12 +23,17 @@ class FakeRepository(private val empty: Boolean = false) : AdminRepository {
 
     override suspend fun account() = Account(1, "emaan@example.com", listOf("super-admin"))
     override suspend fun stores() = listOf(store, Store(2, "Bags by Emaan", "bags", "AED", true, 10.0, 15.0, null, null))
-    override suspend fun today(storeId: Int?) = Today(
-        pending = orders.filter { it.status == "pending" }, pendingCount = orders.count { it.status == "pending" },
-        weekOrders = orders.size, weekSales = orders.filter { it.status != "cancelled" }.sumOf { it.total },
-        salesByDay = if (empty) List(7) { 0.0 } else listOf(0.0, 204.0, 0.0, 520.0, 304.0, 204.0, 304.0), currency = "AED",
-        lowStock = products.filter { it.stock != null && it.stock <= 3 },
-    )
+    override suspend fun today(storeId: Int?, period: Period): Today {
+        val live = orders.filter { it.status != "cancelled" }
+        return Today(
+            pending = orders.filter { it.status == "pending" }, pendingCount = orders.count { it.status == "pending" },
+            orderCount = live.size, sales = live.sumOf { it.subtotal }, average = if (live.isEmpty()) 0.0 else live.sumOf { it.subtotal } / live.size,
+            change = if (empty) null else 0.18,
+            salesByDay = if (empty) List(7) { 0.0 } else listOf(0.0, 204.0, 0.0, 520.0, 304.0, 204.0, 304.0),
+            toShip = orders.count { it.status == "confirmed" }, onTheWay = orders.count { it.status == "shipped" }, delivered = orders.count { it.status == "delivered" },
+            currency = "AED", lowStock = products.filter { it.stock != null && it.stock <= 3 },
+        )
+    }
     override suspend fun orders(storeId: Int?, status: String?, search: String, page: Int) =
         Page(orders.filter { (status == null || it.status == status) && (search.isBlank() || it.customerName.contains(search, true)) }, orders.size, false, 1)
     override suspend fun order(id: Int) = orders.first { it.id == id }

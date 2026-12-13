@@ -15,7 +15,7 @@ interface AdminRepository {
     val imageBase: String
     suspend fun account(): Account
     suspend fun stores(): List<Store>
-    suspend fun today(storeId: Int?): Today
+    suspend fun today(storeId: Int?, period: Period): Today
     suspend fun orders(storeId: Int?, status: String?, search: String, page: Int): Page<Order>
     suspend fun order(id: Int): Order
     suspend fun setOrderStatus(id: Int, status: String): Order
@@ -52,18 +52,28 @@ class ApiRepository(private val api: AdminApi) : AdminRepository {
     override suspend fun stores(): List<Store> =
         parse(api.get("/api/tenants", listOf("limit" to "100", "depth" to "0")), Page.serializer(Store.serializer())).docs
 
-    override suspend fun today(storeId: Int?): Today {
-        val since = LocalDate.now().minusDays(6).atStartOfDay(ZoneId.systemDefault()).toInstant().toString()
-        val week = parse(
+    private suspend fun countOf(storeId: Int?, status: String): Int = parse(
+        api.get("/api/orders", tenantFilter(storeId) + listOf("where[status][equals]" to status, "limit" to "1", "depth" to "0")),
+        Page.serializer(Order.serializer()),
+    ).totalDocs
+
+    override suspend fun today(storeId: Int?, period: Period): Today {
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now()
+        // The chart shows at least a week; the previous period is fetched too, for the comparison.
+        val chartDays = maxOf(period.days, 7)
+        val window = maxOf(chartDays, period.days * 2)
+        val since = today.minusDays(window - 1L).atStartOfDay(zone).toInstant().toString()
+        val recent = parse(
             api.get(
                 "/api/orders",
                 tenantFilter(storeId) + listOf(
                     "where[createdAt][greater_than_equal]" to since,
-                    "limit" to "500", "depth" to "0", "pagination" to "false",
+                    "limit" to "2000", "depth" to "0", "pagination" to "false",
                 ),
             ),
             Page.serializer(Order.serializer()),
-        ).docs
+        ).docs.filter { it.status != "cancelled" }
         val pending = parse(
             api.get("/api/orders", tenantFilter(storeId) + listOf("where[status][equals]" to "pending", "sort" to "createdAt", "limit" to "6", "depth" to "0")),
             Page.serializer(Order.serializer()),
@@ -75,21 +85,29 @@ class ApiRepository(private val api: AdminApi) : AdminRepository {
             ),
             Page.serializer(Product.serializer()),
         ).docs
-        val live = week.filter { it.status != "cancelled" }
-        val byDay = DoubleArray(7)
-        val today = LocalDate.now()
-        live.forEach { order ->
-            val date = runCatching { OffsetDateTime.parse(order.createdAt).atZoneSameInstant(ZoneId.systemDefault()).toLocalDate() }.getOrNull()
-            val offset = date?.let { java.time.temporal.ChronoUnit.DAYS.between(it, today).toInt() }
-            if (offset != null && offset in 0..6) byDay[6 - offset] += order.total
-        }
+
+        fun daysAgo(order: Order): Int? = runCatching {
+            java.time.temporal.ChronoUnit.DAYS.between(OffsetDateTime.parse(order.createdAt).atZoneSameInstant(zone).toLocalDate(), today).toInt()
+        }.getOrNull()
+        val aged = recent.mapNotNull { order -> daysAgo(order)?.let { order to it } }
+        val current = aged.filter { it.second < period.days }.map { it.first }
+        val previous = aged.filter { it.second >= period.days && it.second < period.days * 2 }.map { it.first }
+        val sales = current.sumOf { it.subtotal }
+        val before = previous.sumOf { it.subtotal }
+        val byDay = DoubleArray(chartDays)
+        aged.forEach { (order, ago) -> if (ago < chartDays) byDay[chartDays - 1 - ago] += order.subtotal }
         return Today(
             pending = pending.docs,
             pendingCount = pending.totalDocs,
-            weekOrders = live.size,
-            weekSales = live.sumOf { it.total },
+            orderCount = current.size,
+            sales = sales,
+            average = if (current.isEmpty()) 0.0 else sales / current.size,
+            change = if (before > 0) (sales - before) / before else null,
             salesByDay = byDay.toList(),
-            currency = week.firstOrNull()?.currency ?: pending.docs.firstOrNull()?.currency.orEmpty(),
+            toShip = countOf(storeId, "confirmed"),
+            onTheWay = countOf(storeId, "shipped"),
+            delivered = countOf(storeId, "delivered"),
+            currency = recent.firstOrNull()?.currency ?: pending.docs.firstOrNull()?.currency.orEmpty(),
             lowStock = low,
         )
     }

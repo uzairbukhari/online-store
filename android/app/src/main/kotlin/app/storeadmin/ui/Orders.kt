@@ -59,6 +59,8 @@ import app.storeadmin.data.AdminRepository
 import app.storeadmin.data.ORDER_STATUSES
 import app.storeadmin.data.Order
 import app.storeadmin.data.paymentLabel
+import app.storeadmin.data.nextStep
+import app.storeadmin.data.stageLabel
 import app.storeadmin.data.statusLabel
 import kotlinx.coroutines.launch
 
@@ -116,7 +118,7 @@ fun OrdersScreen(repo: AdminRepository, storeId: Int, onOpen: (Int) -> Unit, ref
         ) {
             item { FilterChip(selected = status == null, onClick = { status = null }, label = { Text("All") }) }
             items(ORDER_STATUSES) { value ->
-                FilterChip(selected = status == value, onClick = { status = value }, label = { Text(statusLabel(value)) })
+                FilterChip(selected = status == value, onClick = { status = value }, label = { Text(stageLabel(value)) })
             }
         }
         PullToRefreshBox(isRefreshing = refreshing, onRefresh = { refreshing = true; loadMore(reset = true) }, modifier = Modifier.fillMaxSize()) {
@@ -125,7 +127,17 @@ fun OrdersScreen(repo: AdminRepository, storeId: Int, onOpen: (Int) -> Unit, ref
                 orders.isEmpty() && error != null -> MessageState(title = "Couldn't load orders", body = error!!, action = "Try again") { loadMore(reset = true) }
                 orders.isEmpty() -> MessageState(title = "No orders here", body = if (query.isNotBlank() || status != null) "Try another filter or search." else "New orders will show up here.")
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(orders, key = { it.id }) { order -> OrderCard(order) { onOpen(order.id) } }
+                    items(orders, key = { it.id }) { order ->
+                        OrderCard(order, onAdvance = { next ->
+                            scope.launch {
+                                try {
+                                    val updated = repo.setOrderStatus(order.id, next)
+                                    val index = orders.indexOfFirst { it.id == order.id }
+                                    if (index >= 0) { if (status != null) orders.removeAt(index) else orders[index] = updated }
+                                } catch (e: Exception) { error = e.message }
+                            }
+                        }) { onOpen(order.id) }
+                    }
                     item {
                         when {
                             loading -> Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator() }
@@ -140,7 +152,7 @@ fun OrdersScreen(repo: AdminRepository, storeId: Int, onOpen: (Int) -> Unit, ref
 }
 
 @Composable
-fun OrderCard(order: Order, onClick: () -> Unit) {
+fun OrderCard(order: Order, onAdvance: ((String) -> Unit)? = null, onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth().clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -157,6 +169,10 @@ fun OrderCard(order: Order, onClick: () -> Unit) {
             }
             if (order.paymentMethod == "ziina") {
                 Text(paymentLabel(order), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary)
+            }
+            val next = nextStep(order.status)
+            if (onAdvance != null && next != null) {
+                androidx.compose.material3.FilledTonalButton(onClick = { onAdvance(next.first) }, modifier = Modifier.fillMaxWidth()) { Text(next.second) }
             }
         }
     }
@@ -281,7 +297,7 @@ private fun NextStep(order: Order, busy: Boolean, onAdvance: (String) -> Unit, o
     }
 }
 
-private fun open(context: android.content.Context, intent: Intent) {
+internal fun open(context: android.content.Context, intent: Intent) {
     try { context.startActivity(intent) } catch (_: Exception) { android.widget.Toast.makeText(context, "No app can open this", android.widget.Toast.LENGTH_SHORT).show() }
 }
 

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,34 +40,57 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import app.storeadmin.data.AdminRepository
+import app.storeadmin.data.Period
 import app.storeadmin.data.Product
 import app.storeadmin.data.Today
 import kotlinx.coroutines.launch
 
 @Composable
 fun TodayScreen(repo: AdminRepository, storeId: Int, onOpenOrder: (Int) -> Unit, onOpenProduct: (Int) -> Unit, onSeeOrders: () -> Unit, refreshKey: Int) {
-    val loader = rememberLoader(storeId, refreshKey) { repo.today(storeId.takeIf { it > 0 }) }
+    var period by rememberSaveable { mutableStateOf(Period.Week) }
+    val loader = rememberLoader(storeId, refreshKey, period) { repo.today(storeId.takeIf { it > 0 }, period) }
     PullToRefreshBox(isRefreshing = loader.refreshing, onRefresh = { loader.reload() }, modifier = Modifier.fillMaxSize()) {
-        LoadView(loader) { today -> TodayContent(repo, today, onOpenOrder, onOpenProduct, onSeeOrders) { loader.reload() } }
+        LoadView(loader) { today -> TodayContent(repo, today, period, { period = it }, onOpenOrder, onOpenProduct, onSeeOrders) { loader.reload() } }
     }
 }
 
 @Composable
-fun TodayContent(repo: AdminRepository, today: Today, onOpenOrder: (Int) -> Unit, onOpenProduct: (Int) -> Unit, onSeeOrders: () -> Unit, onChanged: () -> Unit) {
+fun TodayContent(repo: AdminRepository, today: Today, period: Period, onPeriod: (Period) -> Unit, onOpenOrder: (Int) -> Unit, onOpenProduct: (Int) -> Unit, onSeeOrders: () -> Unit, onChanged: () -> Unit) {
     val scope = rememberCoroutineScope()
     var busyId by remember { mutableStateOf<Int?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Kpi("To confirm", today.pendingCount.toString(), Modifier.weight(1f), highlight = today.pendingCount > 0)
-            Kpi("Orders, 7 days", today.weekOrders.toString(), Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Period.entries.forEach { entry -> FilterChip(selected = period == entry, onClick = { onPeriod(entry) }, label = { Text(entry.label) }) }
         }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
             Column(Modifier.padding(16.dp).fillMaxWidth()) {
-                Text("Sales, last 7 days", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(money(today.weekSales, today.currency), style = MaterialTheme.typography.headlineMedium)
+                Text("Sales, ${period.label.lowercase()}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(money(today.sales, today.currency), style = MaterialTheme.typography.headlineMedium)
+                today.change?.let { change ->
+                    val up = change >= 0
+                    Text(
+                        "${if (up) "Up" else "Down"} ${Math.round(Math.abs(change) * 100)}% on the ${if (period == Period.Today) "day" else "period"} before",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (up) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                    )
+                }
                 Spark(today.salesByDay)
+                Text("Product prices only. Delivery fees and cancelled orders are left out.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Kpi("Orders", today.orderCount.toString(), Modifier.weight(1f))
+            Kpi("Average order", money(today.average, today.currency), Modifier.weight(1f))
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+            Column(Modifier.padding(16.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Orders right now", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                StageRow("To confirm", today.pendingCount, highlight = today.pendingCount > 0)
+                StageRow("To ship", today.toShip)
+                StageRow("On the way", today.onTheWay)
+                StageRow("Delivered", today.delivered)
             }
         }
         if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error)
@@ -106,6 +131,14 @@ fun TodayContent(repo: AdminRepository, today: Today, onOpenOrder: (Int) -> Unit
 }
 
 @Composable
+private fun StageRow(label: String, count: Int, highlight: Boolean = false) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Text(count.toString(), style = MaterialTheme.typography.titleMedium, color = if (highlight) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+@Composable
 private fun Kpi(label: String, value: String, modifier: Modifier, highlight: Boolean = false) {
     Card(modifier, colors = CardDefaults.cardColors(containerColor = if (highlight) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(16.dp)) {
@@ -121,7 +154,7 @@ private fun Spark(values: List<Double>) {
     val dim = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
     val max = (values.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
     Canvas(Modifier.fillMaxWidth().height(48.dp).padding(top = 8.dp)) {
-        val gap = 8.dp.toPx()
+        val gap = (if (values.size > 10) 2.dp else 8.dp).toPx()
         val width = (size.width - gap * (values.size - 1)) / values.size.coerceAtLeast(1)
         values.forEachIndexed { index, value ->
             val height = (value / max * size.height).toFloat().coerceAtLeast(if (value > 0) 4.dp.toPx() else 2.dp.toPx())

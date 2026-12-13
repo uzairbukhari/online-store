@@ -18,7 +18,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Storefront
@@ -64,6 +66,8 @@ fun MoreScreen(
     onBiometric: (Boolean) -> Unit,
     onNotifications: (Boolean) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenProducts: () -> Unit = {},
+    onOpenCategories: () -> Unit = {},
     onSignOut: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -73,6 +77,17 @@ fun MoreScreen(
             supportingContent = { Text(if (account?.isSuperAdmin == true) "Super admin, all stores" else store?.name ?: "Store admin") },
         )
         HorizontalDivider()
+        ListItem(
+            headlineContent = { Text("Products") },
+            supportingContent = { Text("Add products, change prices and stock") },
+            leadingContent = { Icon(Icons.Outlined.Inventory2, null) },
+            modifier = Modifier.clickable(onClick = onOpenProducts),
+        )
+        ListItem(
+            headlineContent = { Text("Categories") },
+            leadingContent = { Icon(Icons.Outlined.Category, null) },
+            modifier = Modifier.clickable(onClick = onOpenCategories),
+        )
         ListItem(
             headlineContent = { Text("Store settings") },
             supportingContent = { Text("Delivery fee, cash on delivery, order email") },
@@ -92,6 +107,12 @@ fun MoreScreen(
             supportingContent = { Text("Checked every 15 minutes in the background") },
             leadingContent = { Icon(Icons.Outlined.Notifications, null) },
             trailingContent = { Switch(notificationsOn, onNotifications) },
+        )
+        ListItem(
+            headlineContent = { Text("Keep alerts on time") },
+            supportingContent = { Text("Allow the app to skip battery saving, so new-order checks every 15 minutes are not held back") },
+            leadingContent = { Icon(Icons.Outlined.Settings, null) },
+            modifier = Modifier.clickable { open(context, Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) },
         )
         if (biometricAvailable) ListItem(
             headlineContent = { Text("Lock with fingerprint or face") },

@@ -87,7 +87,7 @@ fun AdminShell(
     LaunchedEffect(openOrderId) { if (openOrderId != null) { detail = Detail.OrderDetail(openOrderId); onOrderOpened() } }
 
     BackHandler(enabled = detail != null) { detail = null }
-    BackHandler(enabled = detail == null && tab != Tab.Today) { tab = Tab.Today }
+    BackHandler(enabled = detail == null && tab != Tab.Today) { tab = if (tab == Tab.Products || tab == Tab.Categories) Tab.More else Tab.Today }
 
     when (val d = detail) {
         is Detail.OrderDetail -> OrderDetailScreen(repo, d.id, onBack = { detail = null }, onChanged = { refreshKey++ })
@@ -110,8 +110,10 @@ fun AdminShell(
             },
             bottomBar = {
                 NavigationBar {
-                    Tab.entries.forEach { entry ->
-                        NavigationBarItem(selected = tab == entry, onClick = { tab = entry }, icon = { Icon(entry.icon, null) }, label = { Text(entry.label) })
+                    // Products and categories live behind More, so the bar stays about orders and sales.
+                    listOf(Tab.Today, Tab.Orders, Tab.More).forEach { entry ->
+                        val selected = tab == entry || (entry == Tab.More && (tab == Tab.Products || tab == Tab.Categories))
+                        NavigationBarItem(selected = selected, onClick = { tab = entry }, icon = { Icon(entry.icon, null) }, label = { Text(entry.label) })
                     }
                 }
             },
@@ -122,7 +124,7 @@ fun AdminShell(
                     Tab.Orders -> OrdersScreen(repo, effectiveStoreId, onOpen = { detail = Detail.OrderDetail(it) }, refreshKey = refreshKey)
                     Tab.Products -> ProductsScreen(repo, effectiveStoreId, currency, onOpen = { id -> if (id == null && !canCreate) pickStore = true else detail = Detail.ProductEditor(id) }, refreshKey = refreshKey)
                     Tab.Categories -> CategoriesScreen(repo, effectiveStoreId, canCreate, onNeedStore = { pickStore = true })
-                    Tab.More -> MoreScreen(account, currentStore, serverUrl, biometricAvailable, biometricOn, notificationsOn, onBiometric, onNotifications, onOpenSettings = { detail = Detail.Settings }, onSignOut = onSignOut)
+                    Tab.More -> MoreScreen(account, currentStore, serverUrl, biometricAvailable, biometricOn, notificationsOn, onBiometric, onNotifications, onOpenSettings = { detail = Detail.Settings }, onOpenProducts = { tab = Tab.Products }, onOpenCategories = { tab = Tab.Categories }, onSignOut = onSignOut)
                 }
             }
         }
