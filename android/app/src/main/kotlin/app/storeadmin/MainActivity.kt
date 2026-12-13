@@ -87,15 +87,19 @@ class MainActivity : FragmentActivity() {
         LaunchedEffect(signInCode) {
             val code = signInCode ?: return@LaunchedEffect
             signInCode = null
-            val verifier = session.pendingVerifier
-            if (verifier == null) { error = "Sign-in expired. Try again."; return@LaunchedEffect }
-            busy = true
-            try {
-                session.token = app.api.redeemAppCode(code, verifier)
-                session.pendingVerifier = null
-                signedIn = true; error = null
-            } catch (e: Exception) { error = e.message }
-            busy = false
+            // Clearing signInCode restarts this effect, which would cancel the work below half way.
+            // So the work runs in the screen's own scope instead.
+            scope.launch {
+                val verifier = session.pendingVerifier
+                if (verifier == null) { error = "Sign-in expired. Try again."; return@launch }
+                busy = true
+                try {
+                    session.token = app.api.redeemAppCode(code, verifier)
+                    session.pendingVerifier = null
+                    signedIn = true; error = null
+                } catch (e: Exception) { error = e.message }
+                busy = false
+            }
         }
         LaunchedEffect(signInError) { signInError?.let { error = it; signInError = null; busy = false } }
 
