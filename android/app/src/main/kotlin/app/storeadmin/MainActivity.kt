@@ -155,13 +155,13 @@ class MainActivity : FragmentActivity() {
             }
             BiometricPrompt(this, executor, callback).authenticate(
                 BiometricPrompt.PromptInfo.Builder()
-                    .setTitle("Unlock Emaan Orders")
+                    .setTitle("Unlock Libaas")
                     .setAllowedAuthenticators(BIOMETRIC_WEAK or DEVICE_CREDENTIAL)
                     .build(),
             )
         }
         LaunchedEffect(Unit) { prompt() }
-        MessageState(Icons.Outlined.Lock, "Emaan Orders is locked", "Use your fingerprint, face or screen lock to continue.", "Unlock") { prompt() }
+        MessageState(Icons.Outlined.Lock, "Libaas is locked", "Use your fingerprint, face or screen lock to continue.", "Unlock") { prompt() }
     }
 
     private fun randomSecret(): String =
