@@ -1,6 +1,10 @@
 package app.storeadmin.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,17 +49,22 @@ fun LoginScreen(
     var password by remember { mutableStateOf("") }
 
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(Icons.Outlined.Storefront, null, Modifier.padding(8.dp), tint = MaterialTheme.colorScheme.primary)
-        Text("Store Admin", style = MaterialTheme.typography.headlineMedium)
-        Text("Run your store from your phone", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(32.dp))
-        OutlinedTextField(url, { url = it }, label = { Text("Admin address") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(88.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Storefront, null, Modifier.size(44.dp), tint = MaterialTheme.colorScheme.onPrimary)
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        Text("Libaas", style = MaterialTheme.typography.headlineMedium)
+        Text("Orders and sales, from your phone", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(36.dp))
+        OutlinedTextField(url, { url = it }, label = { Text("Admin address") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = MaterialTheme.shapes.medium, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
         Spacer(Modifier.height(16.dp))
-        Button(onClick = { onGoogle(url) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = { onGoogle(url) }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp)) {
             if (busy) CircularProgressIndicator(Modifier.padding(2.dp), strokeWidth = 2.dp) else Text("Sign in with Google")
         }
         if (error != null) Text(error, Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.error)

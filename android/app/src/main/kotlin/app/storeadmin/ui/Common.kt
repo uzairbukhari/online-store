@@ -30,11 +30,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.storeadmin.data.ApiException
-import app.storeadmin.data.statusLabel
+import app.storeadmin.data.stageLabel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
@@ -66,7 +67,7 @@ class Loader<T>(private val scope: CoroutineScope, private val fetch: suspend ()
             } catch (e: ApiException) {
                 if (state is Load.Ready) state else Load.Failed(e.message ?: "Something went wrong.")
             } catch (e: Exception) {
-                if (state is Load.Ready) state else Load.Failed("Something went wrong.")
+                if (state is Load.Ready) state else Load.Failed(e.message?.take(200) ?: "Something went wrong.")
             }
             refreshing = false
         }
@@ -116,18 +117,25 @@ fun MessageState(icon: ImageVector = Icons.Outlined.Inbox, title: String, body: 
     }
 }
 
+/** Colour that goes with each order status; used for chips and the stripe on order cards. */
 @Composable
-fun StatusChip(status: String) {
-    val (container, content) = when (status) {
-        "pending" -> Color(0xFFFFE9B8) to Color(0xFF4A3300)
-        "confirmed" -> Color(0xFFD4E3FF) to Color(0xFF001C3A)
-        "shipped" -> Color(0xFFE5DAFF) to Color(0xFF21005D)
-        "delivered", "published", "paid" -> Color(0xFFC7EFCB) to Color(0xFF00210B)
-        "cancelled", "failed" -> Color(0xFFFFDAD6) to Color(0xFF410002)
+fun statusColors(status: String): Pair<Color, Color> {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.2f
+    return when (status) {
+        "pending" -> if (dark) Color(0xFF5A4300) to Color(0xFFFFE9B0) else Color(0xFFFBEBC4) to Color(0xFF5A3B00)
+        "confirmed" -> if (dark) Color(0xFF1D3F63) to Color(0xFFD4E6FF) else Color(0xFFDCEBFF) to Color(0xFF0B3358)
+        "shipped" -> if (dark) Color(0xFF3F2F66) to Color(0xFFE8DDFF) else Color(0xFFEBE2FF) to Color(0xFF2E1E5C)
+        "delivered", "published", "paid" -> if (dark) Color(0xFF1E4A2B) to Color(0xFFCDF3D3) else Color(0xFFD5F2DA) to Color(0xFF0B3A1A)
+        "cancelled", "failed" -> if (dark) Color(0xFF6B1F1A) to Color(0xFFFFDAD6) else Color(0xFFFFDDD8) to Color(0xFF5E1410)
         else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
     }
+}
+
+@Composable
+fun StatusChip(status: String) {
+    val (container, content) = statusColors(status)
     Surface(color = container, contentColor = content, shape = RoundedCornerShape(50)) {
-        Text(statusLabel(status), Modifier.padding(horizontal = 10.dp, vertical = 3.dp), style = MaterialTheme.typography.labelMedium)
+        Text(stageLabel(status), Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
     }
 }
 

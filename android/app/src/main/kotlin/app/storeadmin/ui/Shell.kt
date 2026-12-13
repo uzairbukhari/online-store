@@ -19,6 +19,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -98,7 +99,7 @@ fun AdminShell(
                 TopAppBar(title = {
                     Box {
                         TextButton(onClick = { if (stores.size > 1) storeMenu = true }) {
-                            Text(if (tab == Tab.Today || stores.size > 1) currentStore?.name ?: "All stores" else tab.label)
+                            Text(if (tab == Tab.Today || stores.size > 1) currentStore?.name ?: "All stores" else tab.label, style = MaterialTheme.typography.titleLarge)
                             if (stores.size > 1) Icon(Icons.Outlined.ArrowDropDown, "Switch store")
                         }
                         DropdownMenu(expanded = storeMenu, onDismissRequest = { storeMenu = false }) {
@@ -106,10 +107,11 @@ fun AdminShell(
                             stores.forEach { s -> DropdownMenuItem(text = { Text(s.name) }, onClick = { storeId = s.id; onStoreChange(s.id); storeMenu = false }) }
                         }
                     }
-                })
+                }, colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
             },
+            containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
-                NavigationBar {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
                     // Products and categories live behind More, so the bar stays about orders and sales.
                     listOf(Tab.Today, Tab.Orders, Tab.More).forEach { entry ->
                         val selected = tab == entry || (entry == Tab.More && (tab == Tab.Products || tab == Tab.Categories))
