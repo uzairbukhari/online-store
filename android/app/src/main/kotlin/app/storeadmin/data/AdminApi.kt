@@ -17,10 +17,14 @@ import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 class ApiException(message: String, val code: Int = 0) : Exception(message)
+
+/** The newest published app: its build number and where to download it. */
+data class UpdateInfo(val build: Long, val apkUrl: String)
 
 /** Thin client for the Payload REST API behind the store admin. */
 class AdminApi(private val session: SessionStore) {
@@ -122,6 +126,52 @@ class AdminApi(private val session: SessionStore) {
         val raw = execute(request)
         return json.parseToJsonElement(raw).jsonObject["token"]?.jsonPrimitive?.contentOrNull
             ?: throw ApiException("Sign-in failed.")
+    }
+
+    /** Looks up the newest app on GitHub (the repository is public). Null when it can't be read. */
+    suspend fun latestRelease(): UpdateInfo? = withContext(Dispatchers.IO) {
+        try {
+            val request = Request.Builder().url(app.storeadmin.BuildConfig.UPDATE_URL).header("Accept", "application/vnd.github+json").build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@use null
+                val root = json.parseToJsonElement(response.body?.string().orEmpty()).jsonObject
+                val name = root["name"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                val build = Regex("build (\\d+)").find(name)?.groupValues?.get(1)?.toLongOrNull() ?: return@use null
+                val asset = (root["assets"] as? JsonArray)
+                    ?.map { it.jsonObject }
+                    ?.firstOrNull { it["name"]?.jsonPrimitive?.contentOrNull?.endsWith(".apk") == true }
+                val url = asset?.get("browser_download_url")?.jsonPrimitive?.contentOrNull ?: return@use null
+                UpdateInfo(build, url)
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Saves a file from `url` to `target`, reporting progress from 0 to 1. */
+    suspend fun download(url: String, target: File, onProgress: (Float) -> Unit) = withContext(Dispatchers.IO) {
+        try {
+            client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+                if (!response.isSuccessful) throw ApiException("The download failed (${response.code}).")
+                val body = response.body ?: throw ApiException("The download failed.")
+                val total = body.contentLength()
+                body.byteStream().use { input ->
+                    target.outputStream().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        var done = 0L
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                            done += read
+                            if (total > 0) onProgress(done.toFloat() / total)
+                        }
+                    }
+                }
+            }
+        } catch (e: IOException) {
+            throw ApiException("Can't download the update. Check your internet connection.")
+        }
     }
 
     /** Where Google sign-in starts. `challenge` is the hash of the secret kept on this phone. */

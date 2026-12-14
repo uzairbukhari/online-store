@@ -74,5 +74,5 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk store-admin.apk
           gh release delete android-latest --yes --cleanup-tag || true
           gh release create android-latest store-admin.apk --target "$GITHUB_SHA" \
-            --title "Store Admin (build ${GITHUB_RUN_NUMBER})" \
+            --title "Libaas (build ${GITHUB_RUN_NUMBER})" \
             --notes "Latest Android app. Open this page on your phone, tap store-admin.apk and install it over the old one."
