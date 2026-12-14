@@ -44,7 +44,8 @@ class AdminApi(private val session: SessionStore) {
             client.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
-                    if (response.code == 401) onUnauthorized()
+                    // Payload answers an expired sign-in with 403 as well as 401, so a 403 is checked against the account.
+                    if (response.code == 401 || (response.code == 403 && signedOut())) onUnauthorized()
                     throw ApiException(errorMessage(body) ?: "Something went wrong (${response.code}).", response.code)
                 }
                 body
@@ -53,6 +54,14 @@ class AdminApi(private val session: SessionStore) {
             throw ApiException("Can't reach the store. Check your internet connection.")
         }
     }
+
+    /** True when the server no longer knows who we are, which means the session ran out. */
+    private fun signedOut(): Boolean = try {
+        val request = Request.Builder().url(url("/api/users/me")).header("Authorization", "JWT ${session.token.orEmpty()}").build()
+        client.newCall(request).execute().use { response ->
+            response.code == 401 || (response.isSuccessful && json.parseToJsonElement(response.body?.string().orEmpty()).jsonObject["user"] is kotlinx.serialization.json.JsonNull)
+        }
+    } catch (e: Exception) { false }
 
     private fun errorMessage(body: String): String? = runCatching {
         val root = json.parseToJsonElement(body).jsonObject

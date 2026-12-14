@@ -10,7 +10,8 @@ export async function POST(request: Request) {
   }
   const payload = await getPayloadClient()
   const email = await redeemAppCode({ code: body.code, verifier: body.verifier, secret: payload.secret })
-  const token = email ? await createSessionToken(payload, email) : null
+  // The phone stays signed in for 30 days; the web admin keeps its shorter session.
+  const token = email ? await createSessionToken(payload, email, 60 * 60 * 24 * 30) : null
   if (!token) return Response.json({ error: 'Sign-in expired. Try again.' }, { status: 401 })
   return Response.json({ token })
 }

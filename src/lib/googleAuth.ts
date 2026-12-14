@@ -77,8 +77,12 @@ export const exchangeCodeForEmail = async ({ code, request }: { code: string; re
 
 // Starts a normal Payload session for the user, exactly like a password login would,
 // so the admin's logout, token refresh and session list keep working.
-export const createSessionToken = async (payload: Payload, email: string): Promise<string | null> => {
-  const collectionConfig = payload.collections.users.config
+// `tokenExpiration` (seconds) overrides the admin's usual session length, e.g. for the phone app.
+export const createSessionToken = async (payload: Payload, email: string, tokenExpiration?: number): Promise<string | null> => {
+  const baseConfig = payload.collections.users.config
+  const collectionConfig = tokenExpiration
+    ? ({ ...baseConfig, auth: { ...baseConfig.auth, tokenExpiration } } as typeof baseConfig)
+    : baseConfig
   const req = await createLocalReq({}, payload)
   const user = await payload.db.findOne<{ id: number; lockUntil?: string | null }>({
     collection: 'users',
