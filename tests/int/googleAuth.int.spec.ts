@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
 
-const { createSessionCookie, exchangeCodeForEmail } = await import('@/lib/googleAuth')
+const { createSessionCookie, createSessionToken, exchangeCodeForEmail } = await import('@/lib/googleAuth')
 import { getTestPayload, unique } from './helpers'
 
 const idToken = (claims: Record<string, unknown>) =>
@@ -28,6 +28,17 @@ describe('Google sign-in', () => {
     expect(cookie).toMatch(/^payload-token=/)
     const token = cookie!.split(';')[0].slice('payload-token='.length)
     const { user } = await payload.auth({ headers: new Headers({ authorization: `JWT ${token}` }) })
+    expect(user && 'email' in user ? user.email : null).toBe(email)
+  })
+
+  it('can give the phone app a longer session than the web admin', async () => {
+    const decode = (token: string) => JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()) as { iat: number; exp: number }
+    const web = decode((await createSessionToken(payload, email))!)
+    const phoneToken = (await createSessionToken(payload, email, 60 * 60 * 24 * 30))!
+    const phone = decode(phoneToken)
+    expect(phone.exp - phone.iat).toBe(60 * 60 * 24 * 30)
+    expect(web.exp - web.iat).toBeLessThan(60 * 60 * 24)
+    const { user } = await payload.auth({ headers: new Headers({ authorization: `JWT ${phoneToken}` }) })
     expect(user && 'email' in user ? user.email : null).toBe(email)
   })
 
