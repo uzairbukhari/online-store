@@ -21,18 +21,22 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import app.storeadmin.ui.AdminShell
 import app.storeadmin.ui.LoginScreen
 import app.storeadmin.ui.MessageState
+import app.storeadmin.data.UpdateInfo
 import app.storeadmin.ui.StoreAdminTheme
+import app.storeadmin.ui.UpdatePrompt
 import app.storeadmin.work.NewOrderWorker
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
@@ -42,6 +46,12 @@ class MainActivity : FragmentActivity() {
     private var signInCode by mutableStateOf<String?>(null)
     private var signInError by mutableStateOf<String?>(null)
     private var openOrderId by mutableStateOf<Int?>(null)
+    private var resumes by mutableIntStateOf(0)
+
+    override fun onResume() {
+        super.onResume()
+        resumes++
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -105,6 +115,16 @@ class MainActivity : FragmentActivity() {
         }
         LaunchedEffect(signInError) { signInError?.let { error = it; signInError = null; busy = false } }
 
+        // Look for a newer app each time the app opens or comes back to the front.
+        var update by remember { mutableStateOf<UpdateInfo?>(null) }
+        var skippedBuild by remember { mutableStateOf(0L) }
+        LaunchedEffect(signedIn, resumes) {
+            if (!signedIn) return@LaunchedEffect
+            val latest = app.api.latestRelease() ?: return@LaunchedEffect
+            val current = PackageInfoCompat.getLongVersionCode(packageManager.getPackageInfo(packageName, 0))
+            if (latest.build > current && latest.build != skippedBuild) update = latest
+        }
+
         val canLock = remember {
             BiometricManager.from(this).canAuthenticate(BIOMETRIC_WEAK or DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS
         }
@@ -144,7 +164,10 @@ class MainActivity : FragmentActivity() {
                 onSignOut = { session.signOut(); NewOrderWorker.schedule(app, false); signedIn = false },
             )
         }
+
+        update?.let { info -> UpdatePrompt(app.api, info) { skippedBuild = info.build; update = null } }
     }
+
 
     @Composable
     private fun LockScreen(onUnlocked: () -> Unit) {

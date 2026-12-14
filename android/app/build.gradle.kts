@@ -17,6 +17,8 @@ android {
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "0.1.0"
         // Store the admin app talks to unless the user types another address.
+        // The newest app is published as this GitHub release; the app offers it when its build number is higher.
+        buildConfigField("String", "UPDATE_URL", "\"https://api.github.com/repos/uzairbukhari/online-store/releases/tags/android-latest\"")
         buildConfigField("String", "DEFAULT_SERVER", "\"https://admin.libaasbyemaan.com\"")
     }
 
