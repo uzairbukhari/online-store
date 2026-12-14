@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "app.storeadmin.app-mergeDebugResources-66:/values-v24/values-v24.xml",
+            "map": [
+                {
+                    "source": "/home/runner/.gradle/caches/8.14.3/transforms/366b8da444499611a161e6a48dd420cd/transformed/appcompat-1.6.1/res/values-v24/values-v24.xml",
+                    "from": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,212",
+                        "endColumns": "156,134",
+                        "endOffsets": "207,342"
+                    }
+                }
+            ]
+        }
+    ]
+}

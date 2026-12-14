@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="app.storeadmin.ScreenshotTest" tests="22" skipped="0" failures="0" errors="0" timestamp="2026-12-14T16:51:35.388Z" hostname="runnervm5g69j" time="16.196">
+  <properties/>
+  <testcase name="categoriesEmpty" classname="app.storeadmin.ScreenshotTest" time="10.141"/>
+  <testcase name="todayDark" classname="app.storeadmin.ScreenshotTest" time="0.487"/>
+  <testcase name="ordersEmpty" classname="app.storeadmin.ScreenshotTest" time="0.498"/>
+  <testcase name="loginError" classname="app.storeadmin.ScreenshotTest" time="0.282"/>
+  <testcase name="productEdit" classname="app.storeadmin.ScreenshotTest" time="0.405"/>
+  <testcase name="orders" classname="app.storeadmin.ScreenshotTest" time="0.333"/>
+  <testcase name="products" classname="app.storeadmin.ScreenshotTest" time="0.326"/>
+  <testcase name="orderPaid" classname="app.storeadmin.ScreenshotTest" time="0.264"/>
+  <testcase name="moreDark" classname="app.storeadmin.ScreenshotTest" time="0.296"/>
+  <testcase name="more" classname="app.storeadmin.ScreenshotTest" time="0.244"/>
+  <testcase name="login" classname="app.storeadmin.ScreenshotTest" time="0.214"/>
+  <testcase name="today" classname="app.storeadmin.ScreenshotTest" time="0.284"/>
+  <testcase name="orderPending" classname="app.storeadmin.ScreenshotTest" time="0.212"/>
+  <testcase name="ordersDark" classname="app.storeadmin.ScreenshotTest" time="0.289"/>
+  <testcase name="orderCancelled" classname="app.storeadmin.ScreenshotTest" time="0.215"/>
+  <testcase name="todayLargeFont" classname="app.storeadmin.ScreenshotTest" time="0.282"/>
+  <testcase name="categories" classname="app.storeadmin.ScreenshotTest" time="0.206"/>
+  <testcase name="orderLargeFont" classname="app.storeadmin.ScreenshotTest" time="0.24"/>
+  <testcase name="settings" classname="app.storeadmin.ScreenshotTest" time="0.245"/>
+  <testcase name="productNew" classname="app.storeadmin.ScreenshotTest" time="0.288"/>
+  <testcase name="todayEmpty" classname="app.storeadmin.ScreenshotTest" time="0.237"/>
+  <testcase name="productsEmpty" classname="app.storeadmin.ScreenshotTest" time="0.201"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
