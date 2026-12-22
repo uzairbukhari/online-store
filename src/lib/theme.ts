@@ -211,12 +211,17 @@ export const resolveTheme = (theme: ThemeInput): ThemeValues & { preset: PresetN
   }
 }
 
-// WCAG relative luminance of a #rgb / #rrggbb color (alpha ignored).
-export const luminance = (hex: string) => {
+// #rgb / #rrggbb -> [r, g, b], alpha ignored.
+const channels = (hex: string) => {
   let h = hex.slice(1)
   if (h.length <= 4) h = [...h.slice(0, 3)].map((c) => c + c).join('')
-  const [r, g, b] = [0, 2, 4].map((i) => {
-    const c = parseInt(h.slice(i, i + 2), 16) / 255
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16))
+}
+
+// WCAG relative luminance.
+export const luminance = (hex: string) => {
+  const [r, g, b] = channels(hex).map((value) => {
+    const c = value / 255
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
   })
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
@@ -230,6 +235,21 @@ export const contrast = (a: string, b: string) => {
 // Text color that reads best on top of a fill (button labels, badges).
 export const onColor = (fill: string) => (luminance(fill) > 0.4 ? '#111111' : '#ffffff')
 
+export const mixHex = (a: string, b: string, amount: number) => {
+  const [from, to] = [channels(a), channels(b)]
+  return `#${from.map((c, i) => Math.round(c + (to[i] - c) * amount).toString(16).padStart(2, '0')).join('')}`
+}
+
+// The accent as a text color: nudged toward the store's text color until it reads at 4.5:1,
+// so a pale accent still works for prices and links.
+export const readableAccent = (accent: string, background: string, text: string) => {
+  for (let amount = 0; amount < 1; amount += 0.1) {
+    const color = mixHex(accent, text, amount)
+    if (contrast(color, background) >= 4.5) return color
+  }
+  return text
+}
+
 // Theme fields -> CSS custom properties consumed by styles.css.
 export const themeStyle = (theme: ThemeInput): CSSProperties => {
   const t = resolveTheme(theme)
@@ -240,6 +260,8 @@ export const themeStyle = (theme: ThemeInput): CSSProperties => {
     '--store-fg': t.textColor,
     '--store-on-primary': onColor(t.primaryColor),
     '--store-on-accent': onColor(t.accentColor),
+    '--store-accent-ink': readableAccent(t.accentColor, t.backgroundColor, t.textColor),
+    '--store-on-gradient': onColor(mixHex(t.primaryColor, t.accentColor, 0.5)),
     '--store-radius': RADII[t.radius],
     '--store-font-heading': fontStack(t.headingFont, 'Playfair Display'),
     '--store-font-body': fontStack(t.bodyFont, 'Inter'),

@@ -4,15 +4,20 @@
 @theme inline {
   --color-primary: var(--store-primary);
   --color-accent: var(--store-accent);
+  --color-accent-ink: var(--store-accent-ink, var(--store-accent));
   --color-bg: var(--store-bg);
   --color-fg: var(--store-fg);
   --color-on-primary: var(--store-on-primary, var(--store-bg));
   --color-on-accent: var(--store-on-accent, #fff);
   --color-muted: color-mix(in srgb, var(--store-fg) 60%, var(--store-bg));
+  --color-danger: var(--danger);
   --color-line: color-mix(in srgb, var(--store-fg) 12%, var(--store-bg));
   --color-soft: color-mix(in srgb, var(--store-fg) 4%, var(--store-bg));
   --color-raised: color-mix(in srgb, var(--store-fg) 2%, var(--store-bg));
-  --radius-store: var(--store-radius);
+  /* Cards and photos stop at 28px, so "Pill" stores get pill buttons rather than oval photos. */
+  --radius-store: min(var(--store-radius), 28px);
+  --radius-control: var(--store-radius);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --font-heading: var(--store-font-heading);
   --font-body: var(--store-font-body);
 }
@@ -25,17 +30,47 @@ body {
   --surface: var(--store-bg);
   --surface-border: color-mix(in srgb, var(--store-fg) 10%, transparent);
   --surface-blur: 0px;
-  --surface-shadow: 0 1px 2px color-mix(in srgb, var(--store-fg) 6%, transparent);
+  --surface-shadow:
+    0 1px 2px color-mix(in srgb, var(--store-fg) 5%, transparent),
+    0 8px 24px -16px color-mix(in srgb, var(--store-fg) 18%, transparent);
   --btn-bg: var(--store-primary);
   --btn-fg: var(--store-on-primary, var(--store-bg));
   --btn-border: transparent;
   --heading-tracking: -0.01em;
   --heading-weight: 500;
+  --danger: #b42318;
+}
+
+body[data-scheme='dark'] {
+  --danger: #ff9b8f;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The page behind an open drawer stays put. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* In the base layer so fields that draw their own focus ring can opt out. */
+@layer base {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--store-accent-ink, currentColor);
+    outline-offset: 2px;
+  }
+}
+
+/* Prices, quantities and totals line up. */
+.num {
+  font-variant-numeric: tabular-nums;
 }
 
 h1,
 h2,
 h3 {
+  text-wrap: balance;
   font-family: var(--store-font-heading, Georgia, serif);
   letter-spacing: var(--heading-tracking);
   font-weight: var(--heading-weight);
@@ -65,7 +100,7 @@ body[data-scheme='dark'][data-surface='glass'] {
 
 body[data-buttons='gradient'] {
   --btn-bg: linear-gradient(120deg, var(--store-primary), var(--store-accent));
-  --btn-fg: #fff;
+  --btn-fg: var(--store-on-gradient, #fff);
 }
 
 body[data-buttons='outline'] {
@@ -110,7 +145,7 @@ body[data-preset='noir']::before {
 /* In the components layer so utilities on the same element (w-full, py-2, border-current) win. */
 @layer components {
   .btn {
-    @apply relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-store px-6 py-3 text-sm font-semibold tracking-wide transition duration-300 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-control px-6 py-3.5 text-sm font-semibold tracking-wide transition duration-200 disabled:cursor-not-allowed disabled:opacity-50;
     background: var(--btn-bg);
     color: var(--btn-fg);
     border: 1px solid var(--btn-border);
@@ -121,17 +156,66 @@ body[data-preset='noir']::before {
     box-shadow: 0 12px 30px -12px color-mix(in srgb, var(--store-primary) 60%, transparent);
   }
 
+  .btn:not(:disabled):active,
+  .btn-outline:not(:disabled):active {
+    transform: scale(0.98);
+  }
+
+  /* Loading: the label stays for width, a spinner takes its place. */
+  .btn[aria-busy='true'] {
+    color: transparent !important;
+    opacity: 1;
+  }
+
+  .btn[aria-busy='true']::after {
+    content: '';
+    position: absolute;
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 2px solid color-mix(in srgb, var(--btn-fg) 35%, transparent);
+    border-top-color: var(--btn-fg);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
   body[data-buttons='outline'] .btn:not(:disabled):hover {
     background: var(--store-fg);
     color: var(--store-bg);
   }
 
   .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 rounded-store border border-fg/25 px-6 py-3 text-sm font-semibold transition duration-300 hover:border-fg hover:bg-fg/5;
+    @apply inline-flex items-center justify-center gap-2 rounded-control border border-fg/25 px-6 py-3.5 text-sm font-semibold transition duration-200 disabled:cursor-not-allowed disabled:opacity-50 hover:border-fg hover:bg-fg/5;
   }
 
   .input {
-    @apply w-full rounded-store border border-line bg-bg/60 px-4 py-3 text-sm outline-none transition placeholder:text-muted focus:border-accent focus:ring-4 focus:ring-accent/15;
+    @apply w-full rounded-control border border-fg/20 bg-bg/60 px-4 py-3 text-base outline-none transition placeholder:text-muted hover:border-fg/35 focus:border-accent-ink focus:ring-4 focus:ring-accent/15 sm:text-sm;
+  }
+
+  textarea.input {
+    @apply rounded-store;
+  }
+
+  .input[aria-invalid='true'] {
+    border-color: var(--danger);
+    --tw-ring-color: color-mix(in srgb, var(--danger) 18%, transparent);
+  }
+
+  /* Round 44px icon button. */
+  .icon-btn {
+    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-full transition hover:bg-fg/5 active:scale-95;
+  }
+
+  .skeleton {
+    @apply rounded-store bg-fg/[0.07];
+  }
+
+  .link {
+    @apply underline decoration-fg/30 underline-offset-4 transition hover:decoration-current;
+  }
+
+  .section-title {
+    font-size: clamp(1.75rem, 1.2rem + 2.4vw, 3rem);
+    line-height: 1.05;
   }
 
   /* Frosted or solid panel depending on the store's surface style. */
@@ -144,7 +228,7 @@ body[data-preset='noir']::before {
   }
 
   .chip {
-    @apply inline-flex items-center gap-2 rounded-store border border-line px-4 py-2 text-sm transition hover:border-fg/40;
+    @apply inline-flex items-center min-h-10 gap-2 whitespace-nowrap rounded-control border border-fg/15 px-4 py-2 text-sm transition hover:border-fg/45;
   }
 
   .chip[aria-current='page'],
@@ -153,7 +237,7 @@ body[data-preset='noir']::before {
   }
 
   .eyebrow {
-    @apply text-xs font-semibold uppercase tracking-[0.25em] text-accent;
+    @apply text-xs font-semibold uppercase tracking-[0.18em] text-accent-ink;
   }
 
   .text-gradient {
@@ -166,8 +250,8 @@ body[data-preset='noir']::before {
 
   .badge-sale {
     @apply rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider;
-    background: linear-gradient(120deg, var(--store-accent), var(--store-primary));
-    color: #fff;
+    background: var(--store-accent);
+    color: var(--store-on-accent, #fff);
   }
 }
 
@@ -400,7 +484,7 @@ body[data-cards='glass'] .card-body {
     body:not([data-motion='none']) .reveal {
       animation: rise linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 60%;
+      animation-range: entry 0% entry 35%;
     }
   }
 }
@@ -413,5 +497,251 @@ body[data-cards='glass'] .card-body {
 @media (hover: hover) {
   .card:hover .card-media .card-alt {
     opacity: 1;
+  }
+}
+
+/* ---------- Drawers and sheets (native <dialog>) ---------- */
+
+.sheet {
+  position: fixed;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--store-bg);
+  color: var(--store-fg);
+  overflow: hidden;
+  opacity: 0;
+  box-shadow: 0 24px 80px -20px rgb(0 0 0 / 0.45);
+  transition:
+    transform 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+    overlay 0.32s allow-discrete,
+    display 0.32s allow-discrete;
+}
+
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+  transform: none;
+}
+
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0);
+  transition:
+    background 0.32s,
+    overlay 0.32s allow-discrete,
+    display 0.32s allow-discrete;
+}
+
+.sheet[open]::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.sheet-right {
+  inset: 0 0 0 auto;
+  width: min(28rem, 100vw);
+  height: 100dvh;
+  transform: translateX(100%);
+}
+
+.sheet-left {
+  inset: 0 auto 0 0;
+  width: min(22rem, 88vw);
+  height: 100dvh;
+  transform: translateX(-100%);
+}
+
+.sheet-top {
+  inset: 0 0 auto;
+  width: 100%;
+  height: auto;
+  max-height: 100dvh;
+  transform: translateY(-100%);
+}
+
+/* A bottom sheet on phones, a centered card on larger screens. */
+.sheet-center {
+  inset: auto 0 0;
+  width: 100%;
+  height: auto;
+  max-height: 92dvh;
+  border-radius: 20px 20px 0 0;
+  transform: translateY(100%);
+}
+
+@media (min-width: 640px) {
+  .sheet-center {
+    inset: 0;
+    width: min(54rem, calc(100vw - 3rem));
+    height: fit-content;
+    max-height: min(90dvh, 46rem);
+    margin: auto;
+    border-radius: min(var(--store-radius), 28px);
+    transform: translateY(16px) scale(0.98);
+  }
+}
+
+.sheet-full {
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  transform: scale(0.98);
+}
+
+@starting-style {
+  .sheet[open] {
+    opacity: 0;
+  }
+  .sheet-right[open] {
+    transform: translateX(100%);
+  }
+  .sheet-left[open] {
+    transform: translateX(-100%);
+  }
+  .sheet-top[open] {
+    transform: translateY(-100%);
+  }
+  .sheet-center[open] {
+    transform: translateY(100%);
+  }
+  .sheet-full[open] {
+    transform: scale(0.98);
+  }
+  .sheet[open]::backdrop {
+    background: rgb(0 0 0 / 0);
+  }
+}
+
+/* ---------- Accordions ---------- */
+
+.accordion {
+  interpolate-size: allow-keywords;
+  border-bottom: 1px solid color-mix(in srgb, var(--store-fg) 12%, var(--store-bg));
+}
+
+.accordion > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.5rem;
+  cursor: pointer;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  list-style: none;
+}
+
+.accordion > summary::-webkit-details-marker {
+  display: none;
+}
+
+.accordion > summary::after {
+  content: '';
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.25rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.22s;
+}
+
+.accordion[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.accordion::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height 0.22s ease,
+    content-visibility 0.22s allow-discrete;
+}
+
+.accordion[open]::details-content {
+  height: auto;
+}
+
+/* ---------- Page-change progress ---------- */
+
+.nav-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 70;
+  height: 2px;
+  background: var(--store-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nav-progress[data-active='true'] {
+  opacity: 1;
+  animation: nav-progress 8s cubic-bezier(0.1, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes nav-progress {
+  to {
+    transform: scaleX(0.92);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes pulse-soft {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes pop {
+  40% {
+    transform: scale(1.25);
+  }
+}
+
+.pop {
+  animation: pop 0.35s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: pulse-soft 1.6s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet::backdrop,
+  .accordion::details-content,
+  .accordion > summary::after {
+    transition-duration: 0.01ms;
+  }
+}
+
+body[data-motion='none'] .sheet,
+body[data-motion='none'] .accordion::details-content {
+  transition-duration: 0.01ms;
+}
+
+/* Receipts print without the store around them. */
+@media print {
+  .site-header,
+  .site-footer,
+  .announcement,
+  .no-print {
+    display: none !important;
+  }
+  .surface {
+    border: 0;
+    box-shadow: none;
   }
 }

@@ -7,7 +7,7 @@ import { getHomeReviews, getStoreSummary } from '@/lib/reviews'
 import { getCategories, getProducts } from '@/lib/store'
 import type { Page, Tenant } from '@/payload-types'
 import { FeatureIcon } from './FeatureIcon'
-import { ProductGrid } from './ProductCard'
+import { ProductGrid } from './shop/ProductCard'
 import { ReviewCard } from './ReviewCard'
 import { ReviewSpotlight } from './ReviewSpotlight'
 import { Stars } from './Stars'
@@ -31,12 +31,14 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
       const text = (
         <>
           {block.eyebrow && (
-            <p className="rise surface inline-flex w-fit items-center gap-2 rounded-full px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.25em]">
-              <span aria-hidden className="size-1.5 rounded-full bg-accent shadow-[0_0_12px_var(--store-accent)]" />
+            <p
+              className={`rise inline-flex w-fit items-center gap-2.5 rounded-full border px-4 py-1.5 text-[13px] font-medium ${lightText ? 'border-white/30 bg-black/20 text-white backdrop-blur-sm' : 'border-fg/15 bg-bg/60'}`}
+            >
+              <span aria-hidden className="size-1.5 rounded-full bg-current" />
               {block.eyebrow}
             </p>
           )}
-          <h1 className="rise max-w-4xl text-5xl leading-[0.98] [animation-delay:80ms] sm:text-7xl lg:text-8xl">
+          <h1 className="rise max-w-4xl text-[clamp(2.75rem,1.6rem+5vw,6rem)] leading-[1] [animation-delay:80ms]">
             <HeroHeading text={heading} gradient={!lightText} />
           </h1>
           {subheading && (
@@ -45,12 +47,12 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
           {(block.ctaLabel || block.secondaryLabel) && (
             <div className={`rise flex flex-wrap gap-3 [animation-delay:240ms] ${centered ? 'justify-center' : ''}`}>
               {block.ctaLabel && (
-                <Link href={block.ctaHref || '/products'} className="btn">
+                <Link href={block.ctaHref || '/products'} className={`btn ${lightText ? 'ring-1 ring-white/25' : ''}`}>
                   {block.ctaLabel}
                 </Link>
               )}
               {block.secondaryLabel && (
-                <Link href={block.secondaryHref || '/products'} className="btn-outline surface border-current">
+                <Link href={block.secondaryHref || '/products'} className={`btn-outline ${lightText ? 'border-white/50 bg-black/15 text-white backdrop-blur-sm hover:border-white hover:bg-white hover:text-black' : ''}`}>
                   {block.secondaryLabel}
                 </Link>
               )}
@@ -141,17 +143,16 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
       if (!categories.length) return null
       return (
         <section className="container-store py-16">
-          {block.heading && <h2 className="reveal mb-8 text-3xl sm:text-5xl">{block.heading}</h2>}
-          {/* Bento: the first category gets a large tile. */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {block.heading && <h2 className="section-title reveal mb-6 sm:mb-8">{block.heading}</h2>}
+          <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${categories.length > 5 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
             {categories.map((category, index) => {
               const image = mediaOf(category.image)
-              const feature = index === 0 && categories.length > 2
+              const { feature, tile } = categoryTile(index, categories.length)
               return (
                 <Link
                   key={category.id}
                   href={`/products?category=${category.slug}`}
-                  className={`reveal group relative flex items-end overflow-hidden rounded-store bg-soft p-3 sm:p-4 ${feature ? 'col-span-2 row-span-2 aspect-square lg:aspect-auto' : 'aspect-square'}`}
+                  className={`reveal group relative flex items-end overflow-hidden rounded-store bg-soft p-3 sm:p-4 ${tile}`}
                 >
                   {image?.url ? (
                     <Image
@@ -164,9 +165,9 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
                   ) : (
                     <div aria-hidden className="bg-tint absolute inset-0" />
                   )}
-                  <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-                  <span className="surface relative flex w-full items-center justify-between rounded-store px-4 py-2.5 text-sm font-medium">
-                    <span className={feature ? 'font-heading text-xl' : ''}>{category.title}</span>
+                  <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/5 to-transparent" />
+                  <span className="relative flex w-full items-center justify-between gap-3 p-1 text-white sm:p-2">
+                    <span className={`font-heading leading-tight ${feature ? 'text-2xl sm:text-4xl' : 'text-lg sm:text-2xl'}`}>{category.title}</span>
                     <span aria-hidden className="transition duration-300 group-hover:translate-x-1">
                       →
                     </span>
@@ -180,6 +181,7 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
     }
     case 'productGrid': {
       const categoryId = typeof block.category === 'object' ? block.category?.id : (block.category ?? undefined)
+      const category = block.category && typeof block.category === 'object' ? block.category : null
       const { docs } = await getProducts({
         tenantId: store.id,
         categoryId,
@@ -192,9 +194,9 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
         <section className="container-store py-16">
           {block.heading && (
             <div className="reveal mb-8 flex items-end justify-between gap-4">
-              <h2 className="text-3xl sm:text-5xl">{block.heading}</h2>
-              <Link href="/products" className="chip shrink-0">
-                View all <span aria-hidden>→</span>
+              <h2 className="section-title">{block.heading}</h2>
+              <Link href={category ? `/products?category=${category.slug}` : '/products'} className="link shrink-0 py-2 text-sm font-medium">
+                View all
               </Link>
             </div>
           )}
@@ -225,11 +227,11 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
             </div>
             <div className="reveal flex flex-col items-start gap-5">
               {block.eyebrow && (
-                <p className={`text-xs font-semibold uppercase tracking-[0.25em] ${dark ? 'opacity-70' : 'text-accent'}`}>
+                <p className={`text-sm font-medium ${dark ? 'opacity-75' : 'text-accent-ink'}`}>
                   {block.eyebrow}
                 </p>
               )}
-              <h2 className="text-4xl leading-[1.02] sm:text-6xl">{block.heading}</h2>
+              <h2 className="text-[clamp(2rem,1.3rem+3vw,3.75rem)] leading-[1.04]">{block.heading}</h2>
               {block.body && <p className="max-w-md leading-relaxed opacity-80">{block.body}</p>}
               {block.ctaLabel && (
                 <Link href={block.ctaHref || '/products'} className={dark ? 'btn-outline border-current hover:bg-bg hover:text-fg' : 'btn'}>
@@ -247,17 +249,16 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
         <section>
           <div className="container-store py-12">
             {block.heading && <h2 className="reveal mb-8 text-center text-2xl sm:text-3xl">{block.heading}</h2>}
-            <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <ul className="grid grid-cols-2 gap-x-6 gap-y-8 border-y border-line py-8 lg:grid-cols-4">
               {block.items.map((item, index) => (
-                <li
-                  key={item.id ?? index}
-                  className="reveal surface group flex flex-col items-center gap-2 rounded-store p-5 text-center transition duration-300 hover:-translate-y-1 sm:p-6"
-                >
-                  <span className="mb-1 flex size-12 items-center justify-center rounded-full bg-gradient-to-br from-accent/20 to-primary/10 text-accent ring-1 ring-accent/20 transition duration-300 group-hover:scale-110">
+                <li key={item.id ?? index} className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+                  <span className="shrink-0 text-accent-ink">
                     <FeatureIcon name={item.icon} />
                   </span>
-                  <span className="text-sm font-semibold">{item.title}</span>
-                  {item.text && <span className="text-xs text-muted">{item.text}</span>}
+                  <span className="text-sm">
+                    <span className="block font-semibold">{item.title}</span>
+                    {item.text && <span className="mt-0.5 block text-muted">{item.text}</span>}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -276,7 +277,7 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
           <div className="container-store py-16 lg:py-24">
             <div className="mb-10 flex flex-col items-center gap-3 text-center">
               {block.eyebrow && <p className="eyebrow">{block.eyebrow}</p>}
-              {block.heading && <h2 className="reveal text-3xl sm:text-4xl">{block.heading}</h2>}
+              {block.heading && <h2 className="section-title reveal">{block.heading}</h2>}
               {summary && summary.count > 0 && (
                 <p className="flex items-center gap-3 text-sm">
                   <Stars rating={summary.average} />
@@ -340,6 +341,21 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
     default:
       return null
   }
+}
+
+// Tile sizes that always fill the grid: up to five categories get one large lead tile, more than
+// that are shown evenly.
+function categoryTile(index: number, count: number): { feature: boolean; tile: string } {
+  if (count > 5) return { feature: false, tile: 'aspect-square' }
+  if (count <= 2) return { feature: true, tile: `${count === 1 ? 'col-span-2 lg:col-span-4' : 'lg:col-span-2'} aspect-square lg:aspect-[2/1]` }
+  if (index === 0) return { feature: true, tile: 'col-span-2 row-span-2 aspect-square lg:aspect-auto' }
+  const wide = 'lg:col-span-2 lg:aspect-[2/1]'
+  // On phones the last tile spans both columns when it would otherwise sit alone.
+  const alone = count % 2 === 0 && index === count - 1
+  const phone = alone ? 'col-span-2 aspect-[2/1]' : 'aspect-square'
+  if (count === 3) return { feature: false, tile: `${phone} ${wide}` }
+  if (count === 4 && index === 1) return { feature: false, tile: `${phone} ${wide}` }
+  return { feature: false, tile: `${phone} lg:col-span-1 lg:aspect-square` }
 }
 
 // The headline's last word gets the brand gradient, for a futuristic accent.

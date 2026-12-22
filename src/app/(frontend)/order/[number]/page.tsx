@@ -5,12 +5,15 @@ import { notFound } from 'next/navigation'
 
 import { mediaOf } from '@/lib/media'
 import { formatMoney } from '@/lib/money'
+import { whatsappLink } from '@/lib/social'
 import { getPayloadClient, requireStore } from '@/lib/store'
 import type { Order, Product } from '@/payload-types'
 import { ClearCartWhenPaid, RetryPayment } from './CardPayment'
+import { CopyNumber } from './CopyNumber'
+import { OrderProgress } from './OrderProgress'
 import { PrintButton } from './PrintButton'
 
-export const metadata: Metadata = { title: 'Order confirmed', robots: { index: false } }
+export const metadata: Metadata = { title: 'Your order', robots: { index: false } }
 
 type Props = { params: Promise<{ number: string }>; searchParams: Promise<{ t?: string; payment?: string }> }
 
@@ -45,22 +48,26 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const paid = isCard && order.paymentStatus === 'paid'
   const cancelled = order.status === 'cancelled'
   const unpaid = isCard && !paid && !cancelled
+  const lapsed = cancelled && isCard && !paid
+  const moving = order.status === 'shipped' || order.status === 'delivered'
+  const [eyebrow, title] = unpaid
+    ? ['Waiting for payment', `Almost there, ${firstName}`]
+    : cancelled
+      ? ['Order cancelled', 'This order was cancelled']
+      : order.status === 'delivered'
+        ? ['Delivered', `Enjoy it, ${firstName}`]
+        : order.status === 'shipped'
+          ? ['On its way', `Your order is on its way, ${firstName}`]
+          : ['Order received', `Thank you, ${firstName}`]
+  const help = whatsappLink(store.whatsappNumber, `Hi! I have a question about my order ${order.orderNumber}.`)
 
   return (
     <div className="container-store py-12 md:py-16">
       <div className="surface mx-auto max-w-2xl overflow-hidden rounded-store">
         <div className="px-6 pt-10 pb-6 md:px-10">
           {paid && <ClearCartWhenPaid />}
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">
-            {unpaid ? 'Waiting for payment' : cancelled && isCard && !paid ? 'Order cancelled' : 'Order confirmed'}
-          </p>
-          <h1 className="mt-2 text-3xl md:text-4xl">
-            {unpaid
-              ? `Almost there, ${firstName}`
-              : cancelled && isCard && !paid
-                ? 'This order was cancelled'
-                : `Thank you for your order, ${firstName}!`}
-          </h1>
+          <p className="text-sm font-medium text-accent-ink">{eyebrow}</p>
+          <h1 className="mt-2 text-[clamp(1.875rem,1.5rem+1.6vw,2.75rem)] leading-[1.08]">{title}</h1>
           {unpaid ? (
             <>
               <p className="mt-4 text-muted">
@@ -75,8 +82,16 @@ export default async function OrderPage({ params, searchParams }: Props) {
                 Pay {money(order.total)} by card
               </RetryPayment>
             </>
-          ) : cancelled && isCard && !paid ? (
+          ) : lapsed ? (
             <p className="mt-4 text-muted">We did not receive payment in time, so the items were released. You can place the order again from the store.</p>
+          ) : cancelled ? (
+            <p className="mt-4 text-muted">Nothing will be delivered. If this is a surprise, please get in touch with us.</p>
+          ) : moving ? (
+            <p className="mt-4 text-muted">
+              {order.status === 'delivered' ? 'Your parcel has been delivered.' : 'Your parcel has left us. Please keep your phone nearby for the courier.'}
+            </p>
+          ) : order.status === 'confirmed' && !paid ? (
+            <p className="mt-4 text-muted">Your order is confirmed and we are getting it ready for dispatch.</p>
           ) : paid ? (
             <p className="mt-4 text-muted">
               We received your card payment and are getting your order ready for dispatch.
@@ -88,10 +103,12 @@ export default async function OrderPage({ params, searchParams }: Props) {
             </p>
           )}
 
+          {!cancelled && !unpaid && <OrderProgress status={order.status} />}
+
           <div className="mt-8 flex justify-between gap-4 rounded-store bg-soft px-5 py-4 text-sm">
             <div>
               <p className="text-muted">Order number</p>
-              <p className="font-semibold">{order.orderNumber}</p>
+              <CopyNumber value={order.orderNumber} />
             </div>
             <div className="text-right">
               <p className="text-muted">Order date</p>
@@ -99,7 +116,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
             </div>
           </div>
 
-          <h2 className="mt-10 text-xl">Order summary</h2>
+          <h2 className="mt-10 text-2xl">Order summary</h2>
           <ul className="mt-2 divide-y divide-line border-b border-line text-sm">
             {(order.items ?? []).map((item) => {
               const product = typeof item.product === 'object' ? (item.product as Product) : null
@@ -119,13 +136,13 @@ export default async function OrderPage({ params, searchParams }: Props) {
                       Qty {item.quantity} × {money(item.unitPrice)}
                     </p>
                   </div>
-                  <p className="whitespace-nowrap">{money(item.lineTotal)}</p>
+                  <p className="num whitespace-nowrap">{money(item.lineTotal)}</p>
                 </li>
               )
             })}
           </ul>
 
-          <dl className="mt-4 space-y-2 text-sm">
+          <dl className="num mt-4 space-y-2 text-sm">
             <div className="flex justify-between text-muted">
               <dt>Subtotal</dt>
               <dd className="text-fg">{money(order.subtotal)}</dd>
@@ -146,22 +163,22 @@ export default async function OrderPage({ params, searchParams }: Props) {
             </div>
           </dl>
 
-          {!isCard && (
-            <div className="mt-6 rounded-store border border-accent px-5 py-4 text-sm">
+          {!isCard && !cancelled && order.status !== 'delivered' && (
+            <div className="mt-6 rounded-store bg-accent/10 px-5 py-4 text-sm">
               <p className="font-semibold">Cash on delivery</p>
               <p>
                 Please keep <strong>{money(order.total)}</strong> ready in cash when your parcel arrives.
               </p>
             </div>
           )}
-          {paid && (
-            <div className="mt-6 rounded-store border border-accent px-5 py-4 text-sm">
+          {paid && !cancelled && (
+            <div className="mt-6 rounded-store bg-accent/10 px-5 py-4 text-sm">
               <p className="font-semibold">Paid by card</p>
               <p>Nothing more to pay when your parcel arrives.</p>
             </div>
           )}
 
-          <h2 className="mt-10 text-xl">Delivery address</h2>
+          <h2 className="mt-10 text-2xl">Delivery address</h2>
           <address className="mt-2 text-sm not-italic leading-6 text-muted">
             {order.customerName}
             <br />
@@ -177,6 +194,11 @@ export default async function OrderPage({ params, searchParams }: Props) {
               Continue shopping
             </Link>
             <PrintButton />
+            {help && (
+              <a href={help} target="_blank" rel="noopener noreferrer" className="btn-outline">
+                Get help
+              </a>
+            )}
           </div>
         </div>
 

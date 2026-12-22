@@ -22,7 +22,7 @@ export function ReviewCard({ review, showProduct = true }: { review: Review; sho
       <span className="sr-only">{review.rating} out of 5 stars</span>
       <blockquote className="flex-1 text-lg leading-relaxed text-fg/85">&ldquo;{review.body}&rdquo;</blockquote>
       {showProduct && product?.slug && (
-        <Link href={`/products/${product.slug}`} className="text-sm text-accent underline underline-offset-4">
+        <Link href={`/products/${product.slug}`} className="text-sm text-accent-ink underline underline-offset-4">
           {product.title}
         </Link>
       )}

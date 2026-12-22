@@ -2,7 +2,7 @@ import 'server-only'
 
 import { cookies, draftMode, headers } from 'next/headers'
 import { notFound } from 'next/navigation'
-import { getPayload } from 'payload'
+import { getPayload, type Where } from 'payload'
 import { cache } from 'react'
 
 import config from '@payload-config'
@@ -56,40 +56,91 @@ export const getCategories = cache(async (tenantId: number): Promise<Category[]>
   return docs
 })
 
+export type ProductFilters = {
+  inStock?: boolean
+  onSale?: boolean
+  sizes?: string[]
+  colors?: string[]
+  minPrice?: number
+  maxPrice?: number
+}
+
+const productWhere = (tenantId: number, { categoryId, featuredOnly, search, filters = {} }: ProductQuery): Where => ({
+  and: [
+    { tenant: { equals: tenantId } },
+    { status: { equals: 'published' } },
+    ...(categoryId ? [{ category: { equals: categoryId } }] : []),
+    ...(featuredOnly ? [{ featured: { equals: true } }] : []),
+    ...(search ? [{ or: [{ title: { like: search } }, { 'category.title': { like: search } }, { sku: { equals: search } }] }] : []),
+    // An empty stock box means unlimited.
+    ...(filters.inStock ? [{ or: [{ stock: { exists: false } }, { stock: { greater_than: 0 } }] }] : []),
+    // A was-price is only accepted above the price, so having one means the product is on sale.
+    ...(filters.onSale ? [{ compareAtPrice: { greater_than: 0 } }] : []),
+    ...(filters.sizes?.length ? [{ 'sizes.value': { in: filters.sizes } }] : []),
+    ...(filters.colors?.length ? [{ 'colors.name': { in: filters.colors } }] : []),
+    ...(filters.minPrice !== undefined ? [{ price: { greater_than_equal: filters.minPrice } }] : []),
+    ...(filters.maxPrice !== undefined ? [{ price: { less_than_equal: filters.maxPrice } }] : []),
+  ],
+})
+
+type ProductQuery = { categoryId?: number; featuredOnly?: boolean; search?: string; filters?: ProductFilters }
+
 export const getProducts = async ({
   tenantId,
-  categoryId,
-  featuredOnly,
-  search,
   limit = 24,
   page = 1,
   sort = '-createdAt',
-}: {
-  tenantId: number
-  categoryId?: number
-  featuredOnly?: boolean
-  search?: string
-  limit?: number
-  page?: number
-  sort?: string
-}) => {
+  ...query
+}: ProductQuery & { tenantId: number; limit?: number; page?: number; sort?: string }) => {
   const payload = await getPayloadClient()
-  return payload.find({
+  return payload.find({ collection: 'products', where: productWhere(tenantId, query), sort, limit, page, depth: 1 })
+}
+
+export type ShopFacets = { sizes: string[]; colors: { name: string; hex: string | null }[]; minPrice: number; maxPrice: number; hasSale: boolean }
+
+// What the filter panel can offer for a category or search, before any filter is applied.
+export const getShopFacets = async (tenantId: number, query: Omit<ProductQuery, 'filters'>): Promise<ShopFacets> => {
+  const payload = await getPayloadClient()
+  const { docs } = await payload.find({
     collection: 'products',
-    where: {
-      and: [
-        { tenant: { equals: tenantId } },
-        { status: { equals: 'published' } },
-        ...(categoryId ? [{ category: { equals: categoryId } }] : []),
-        ...(featuredOnly ? [{ featured: { equals: true } }] : []),
-        ...(search ? [{ title: { like: search } }] : []),
-      ],
-    },
-    sort,
-    limit,
-    page,
-    depth: 1,
+    where: productWhere(tenantId, query),
+    select: { price: true, compareAtPrice: true, sizes: true, colors: true },
+    limit: 1000,
+    pagination: false,
+    depth: 0,
   })
+  const sizes = new Set<string>()
+  const colors = new Map<string, string | null>()
+  for (const product of docs) {
+    for (const { value } of product.sizes ?? []) sizes.add(value)
+    for (const { name, hex } of product.colors ?? []) if (!colors.get(name)) colors.set(name, hex ?? null)
+  }
+  const prices = docs.map((product) => product.price)
+  return {
+    sizes: [...sizes],
+    colors: [...colors].map(([name, hex]) => ({ name, hex })),
+    minPrice: prices.length ? Math.floor(Math.min(...prices)) : 0,
+    maxPrice: prices.length ? Math.ceil(Math.max(...prices)) : 0,
+    hasSale: docs.some((product) => typeof product.compareAtPrice === 'number'),
+  }
+}
+
+// Same category first, then the newest from the rest of the store.
+export const getRelatedProducts = async (tenantId: number, product: Product, limit = 4): Promise<Product[]> => {
+  const payload = await getPayloadClient()
+  const categoryId = typeof product.category === 'object' ? product.category?.id : product.category
+  const find = (where: Where[], count: number) =>
+    payload.find({
+      collection: 'products',
+      where: { and: [{ tenant: { equals: tenantId } }, { status: { equals: 'published' } }, { id: { not_equals: product.id } }, ...where] },
+      sort: '-createdAt',
+      limit: count,
+      depth: 1,
+    })
+  const same = categoryId ? (await find([{ category: { equals: categoryId } }], limit)).docs : []
+  if (same.length >= limit) return same
+  const rest = (await find(same.length ? [{ id: { not_in: same.map(({ id }) => id) } }] : [], limit - same.length)).docs
+  return [...same, ...rest]
 }
 
 export const getProductBySlug = async (tenantId: number, slug: string): Promise<Product | null> => {
