@@ -118,11 +118,8 @@ export function SearchPanel({ categories }: { categories: { title: string; slug?
     }
   }
 
-  let option = -1
-  const optionProps = () => {
-    option += 1
-    return { 'data-option': true, 'data-active': option === cursor || undefined, onClick: leave }
-  }
+  // Arrow keys run through categories, then products, then the "see all" link.
+  const optionProps = (index: number) => ({ 'data-option': true, 'data-active': index === cursor || undefined, onClick: leave })
 
   return (
     <>
@@ -200,19 +197,19 @@ export function SearchPanel({ categories }: { categories: { title: string; slug?
               <div className={loading ? 'opacity-50 transition-opacity' : 'transition-opacity'}>
                 {result.categories.length > 0 && (
                   <div className="mb-6 flex flex-wrap gap-2">
-                    {result.categories.map((category) => (
-                      <Link key={category.slug} href={`/products?category=${category.slug}`} {...optionProps()} className="chip data-active:border-fg data-active:bg-fg/5">
+                    {result.categories.map((category, index) => (
+                      <Link key={category.slug} href={`/products?category=${category.slug}`} {...optionProps(index)} className="chip data-active:border-fg data-active:bg-fg/5">
                         {category.title}
                       </Link>
                     ))}
                   </div>
                 )}
                 <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {result.products.map((product) => (
+                  {result.products.map((product, index) => (
                     <li key={product.id}>
                       <Link
                         href={`/products/${product.slug}`}
-                        {...optionProps()}
+                        {...optionProps(result.categories.length + index)}
                         className="flex items-center gap-4 rounded-store p-2 transition hover:bg-fg/5 data-active:bg-fg/5"
                       >
                         <span className="relative h-20 w-16 shrink-0 overflow-hidden rounded-[min(var(--store-radius),10px)] bg-soft">
@@ -231,7 +228,7 @@ export function SearchPanel({ categories }: { categories: { title: string; slug?
                   ))}
                 </ul>
                 {result.total > 0 && (
-                  <Link href={allHref} {...optionProps()} className="btn-outline mt-6 data-active:border-fg data-active:bg-fg/5">
+                  <Link href={allHref} {...optionProps(result.categories.length + result.products.length)} className="btn-outline mt-6 data-active:border-fg data-active:bg-fg/5">
                     See {result.total === 1 ? 'the result' : `all ${result.total} results`}
                   </Link>
                 )}

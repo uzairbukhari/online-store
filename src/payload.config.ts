@@ -48,6 +48,8 @@ export default buildConfig({
     meta: {
       titleSuffix: ' · Store admin',
     },
+    // The built-in icon, so no request goes to an outside avatar service.
+    avatar: 'default',
     components: {
       graphics: {
         Icon: '/components/admin/Brand#AdminIcon',
@@ -56,10 +58,14 @@ export default buildConfig({
       beforeLogin: ['/components/admin/LoginIntro#LoginIntro'],
       // Google sign-in: the only way into the admin on the live site (see src/lib/googleAuth.ts).
       afterLogin: ['/components/admin/GoogleSignIn#GoogleSignIn'],
-      beforeNavLinks: ['/components/admin/ViewStoreLink#ViewStoreLink'],
+      Nav: '/components/admin/shell/Nav#Nav',
+      actions: ['/components/admin/shell/HeaderActions#HeaderActions'],
       views: {
         // "Today": orders to confirm, low stock and quick actions instead of a list of collections.
         dashboard: { Component: '/components/admin/dashboard/TodayDashboard#TodayDashboard' },
+        customers: { Component: '/components/admin/customers/CustomersView#CustomersView', path: '/customers', exact: true, meta: { title: 'Customers' } },
+        packingSlips: { Component: '/components/admin/orders/PackingSlips#PackingSlips', path: '/packing-slips', exact: true, meta: { title: 'Packing slips' } },
+        newStore: { Component: '/components/admin/platform/NewStoreView#NewStoreView', path: '/new-store', exact: true, meta: { title: 'New store' } },
       },
     },
     importMap: {

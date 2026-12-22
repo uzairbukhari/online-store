@@ -1,41 +1,44 @@
-import { test, expect, Page } from '@playwright/test'
-import { login } from '../helpers/login'
-import { seedTestUser, cleanupTestUser, testUser } from '../helpers/seedUser'
+import { expect, test, type Page } from '@playwright/test'
 
-test.describe('Admin Panel', () => {
+import { login } from '../helpers/login'
+import { removeStore, seedStore, type TestStore } from '../helpers/seedStore'
+
+test.describe('Admin panel', () => {
+  let store: TestStore
   let page: Page
 
-  test.beforeAll(async ({ browser }, testInfo) => {
-    await seedTestUser()
-
-    const context = await browser.newContext()
-    page = await context.newPage()
-
-    await login({ page, user: testUser })
+  test.beforeAll(async ({ browser }) => {
+    store = await seedStore()
+    page = await browser.newPage()
+    await login(page, store.user)
   })
-
   test.afterAll(async () => {
-    await cleanupTestUser()
+    if (store) await removeStore(store)
   })
 
-  test('can navigate to dashboard', async () => {
-    await page.goto('http://localhost:3000/admin')
-    await expect(page).toHaveURL('http://localhost:3000/admin')
-    const dashboardArtifact = page.locator('span[title="Dashboard"]').first()
-    await expect(dashboardArtifact).toBeVisible()
+  test('home shows what needs doing', async () => {
+    await expect(page.getByRole('heading', { name: 'Waiting to be confirmed' })).toBeVisible()
+    await expect(page.getByText('Leather Belt')).toBeVisible()
   })
 
-  test('can navigate to list view', async () => {
-    await page.goto('http://localhost:3000/admin/collections/users')
-    await expect(page).toHaveURL('http://localhost:3000/admin/collections/users')
-    const listViewArtifact = page.locator('h1', { hasText: 'Users' }).first()
-    await expect(listViewArtifact).toBeVisible()
+  test('the products list shows only this store', async () => {
+    await page.goto('/admin/collections/products')
+    await expect(page.getByRole('link', { name: 'Canvas Tote' })).toBeVisible()
+    await expect(page.locator('tbody tr')).toHaveCount(2)
   })
 
-  test('can navigate to edit view', async () => {
-    await page.goto('http://localhost:3000/admin/collections/users/create')
-    await expect(page).toHaveURL(/\/admin\/collections\/users\/[a-zA-Z0-9-_]+/)
-    const editViewArtifact = page.locator('input[name="email"]')
-    await expect(editViewArtifact).toBeVisible()
+  test('the command palette opens a product', async () => {
+    await page.goto('/admin')
+    await page.getByRole('button', { name: 'Search' }).first().click()
+    await page.keyboard.type('canvas')
+    await expect(page.getByRole('option', { name: /Canvas Tote/ })).toBeVisible()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/collections\/products\/\d+/)
+    await expect(page.locator('#field-title')).toHaveValue('Canvas Tote')
+  })
+
+  test('store admins cannot open the new store page', async () => {
+    await page.goto('/admin/new-store')
+    await expect(page.getByRole('button', { name: 'Create store' })).toHaveCount(0)
   })
 })

@@ -8,8 +8,6 @@ import type { Media, Tenant } from '@/payload-types'
 
 // List-view cells. They render on the server, so they can look up the store's currency.
 
-const LOW_STOCK = 3
-
 const storeMoney = cache(async (payload: Payload, tenantId: number) => {
   const tenant = (await payload
     .findByID({ collection: 'tenants', id: tenantId, depth: 0, select: { currency: true, locale: true } })
@@ -33,33 +31,43 @@ export function OrderMoneyCell({ cellData, rowData }: DefaultServerCellComponent
   return <span className="counter-num">{formatMoney(cellData, String(rowData.currency ?? 'USD'))}</span>
 }
 
-export function StockCell({ cellData }: DefaultServerCellComponentProps) {
-  if (typeof cellData !== 'number') return <span className="counter-badge">Unlimited</span>
-  const tone = cellData === 0 ? 'bad' : cellData <= LOW_STOCK ? 'warn' : 'good'
-  const label = cellData === 0 ? 'Sold out' : cellData <= LOW_STOCK ? `${cellData} left` : `${cellData} in stock`
-  return <span className={`counter-badge counter-badge--${tone}`}>{label}</span>
+const PAYMENT: Record<string, { label: string; tone: string }> = {
+  not_required: { label: 'On delivery', tone: 'muted' },
+  awaiting_payment: { label: 'Waiting', tone: 'warn' },
+  paid: { label: 'Paid', tone: 'good' },
+  failed: { label: 'Failed', tone: 'bad' },
+  refunded: { label: 'Refunded', tone: 'muted' },
 }
 
-const STATUS_TONE: Record<string, string> = {
-  pending: 'warn',
-  confirmed: 'info',
-  shipped: 'info',
-  delivered: 'good',
-  cancelled: 'muted',
-  draft: 'muted',
-  published: 'good',
+export function PaymentCell({ cellData }: DefaultServerCellComponentProps) {
+  const payment = PAYMENT[String(cellData)] ?? PAYMENT.not_required
+  return <span className={`counter-badge counter-badge--${payment.tone}`}>{payment.label}</span>
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  pending: 'New',
-  draft: 'Draft',
-  published: 'Live',
+const REVIEW: Record<string, { label: string; tone: string }> = {
+  approved: { label: 'Showing', tone: 'good' },
+  pending: { label: 'Waiting for approval', tone: 'new' },
+  hidden: { label: 'Hidden', tone: 'muted' },
 }
 
-export function StatusCell({ cellData }: DefaultServerCellComponentProps) {
-  const value = String(cellData ?? '')
-  const label = STATUS_LABEL[value] ?? value.charAt(0).toUpperCase() + value.slice(1)
-  return <span className={`counter-badge counter-badge--${STATUS_TONE[value] ?? 'muted'}`}>{label}</span>
+export function ReviewStatusCell({ cellData }: DefaultServerCellComponentProps) {
+  const review = REVIEW[String(cellData)] ?? REVIEW.hidden
+  return <span className={`counter-badge counter-badge--${review.tone}`}>{review.label}</span>
+}
+
+export function RatingCell({ cellData }: DefaultServerCellComponentProps) {
+  const stars = Math.min(Math.max(Math.round(Number(cellData) || 0), 0), 5)
+  return (
+    <span className="counter-stars" role="img" aria-label={`${stars} out of 5 stars`}>
+      {'★'.repeat(stars)}
+      <span>{'★'.repeat(5 - stars)}</span>
+    </span>
+  )
+}
+
+// The name opens the product too, not only its photo.
+export function TitleCell({ cellData, payload, collectionSlug, rowData }: DefaultServerCellComponentProps) {
+  return <Link href={`${payload.config.routes.admin}/collections/${collectionSlug}/${rowData.id}`}>{String(cellData ?? 'Untitled')}</Link>
 }
 
 // First product photo as a small thumbnail.

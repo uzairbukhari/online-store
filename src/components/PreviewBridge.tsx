@@ -21,6 +21,7 @@ export function PreviewBridge({ theme }: { theme: ThemeInput }) {
           <RefreshRouteOnSave refresh={() => router.refresh()} serverURL={serverURL} />
         </>
       )}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a route handler that clears cookies, so it needs a full page load */}
       <a
         href="/next/exit-preview"
         className="fixed bottom-3 left-3 z-[60] rounded-full bg-black/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white backdrop-blur"

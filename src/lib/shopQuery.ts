@@ -35,7 +35,7 @@ export const parseShopParams = (params: ShopParams) => {
   return {
     category: one(params.category),
     search: one(params.q)?.trim().slice(0, 100) || undefined,
-    sort: (sort && sort in SORTS ? sort : 'new') as SortKey,
+    sort: (sort && Object.hasOwn(SORTS, sort) ? sort : 'new') as SortKey,
     page: Math.max(1, Math.floor(Number(one(params.page))) || 1),
     filters,
   }

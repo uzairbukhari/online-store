@@ -1,0 +1,133 @@
+.counter-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.counter-toolbar__search {
+  display: flex;
+  min-height: 38px;
+  flex: 1 1 280px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--counter-line);
+  border-radius: var(--style-radius-m);
+  background: var(--counter-card);
+  color: var(--theme-elevation-500);
+
+  &:focus-within {
+    border-color: var(--counter-ink);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: none;
+    color: var(--theme-text);
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+  }
+
+  @media (max-width: 768px) {
+    min-height: 44px;
+
+    input {
+      font-size: 16px;
+    }
+  }
+}
+
+.counter-people {
+  padding: 0;
+  overflow-x: auto;
+  transition: opacity 0.15s;
+
+  &[aria-busy='true'] {
+    opacity: 0.6;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  th {
+    padding: 9px 16px;
+    background: var(--theme-elevation-50);
+    color: var(--theme-elevation-500);
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+  }
+  td {
+    padding: 9px 16px;
+    border-top: 1px solid var(--counter-line);
+    white-space: nowrap;
+  }
+  tbody tr:hover {
+    background: var(--counter-hover);
+  }
+  th:nth-child(3),
+  th:nth-child(4),
+  td:nth-child(3),
+  td:nth-child(4) {
+    text-align: right;
+  }
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--theme-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+  .counter-empty button {
+    margin-top: 10px;
+    padding: 0 10px;
+    border: 1px solid var(--theme-elevation-150);
+  }
+  small {
+    display: block;
+    color: var(--theme-elevation-500);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 600px) {
+    th:nth-child(2),
+    td:nth-child(2),
+    th:nth-child(5),
+    td:nth-child(5) {
+      display: none;
+    }
+  }
+}
+
+.counter-people__order {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.counter-pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--theme-elevation-550);
+  font-size: 13px;
+
+  span {
+    margin-right: auto;
+  }
+}

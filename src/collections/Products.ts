@@ -19,7 +19,11 @@ export const Products: CollectionConfig = {
     useAsTitle: 'title',
     defaultColumns: ['images', 'title', 'price', 'stock', 'status', 'category'],
     listSearchableFields: ['title', 'sku', 'slug'],
-    description: 'Everything you sell. Only published products show in the store.',
+    description: 'Everything you sell. Only live products show in the store. Change stock and visibility right in the list.',
+    components: {
+      beforeListTable: ['/components/admin/products/ProductsToolbar#ProductsToolbar'],
+      edit: { beforeDocumentControls: ['/components/admin/ui/BackToList#BackToList'] },
+    },
     // The real product page beside the form, drafts included. It refreshes each time you save.
     livePreview: {
       url: async ({ data, req }) => {
@@ -59,7 +63,7 @@ export const Products: CollectionConfig = {
         {
           label: 'Details',
           fields: [
-            { name: 'title', type: 'text', required: true, admin: { placeholder: 'e.g. Linen wrap dress' } },
+            { name: 'title', type: 'text', required: true, admin: { placeholder: 'e.g. Linen wrap dress', components: { Cell: `${CELLS}#TitleCell` } } },
             {
               name: 'description',
               type: 'textarea',
@@ -127,7 +131,7 @@ export const Products: CollectionConfig = {
                   admin: {
                     description: 'Units available. Leave empty for unlimited.',
                     width: '50%',
-                    components: { Cell: `${CELLS}#StockCell` },
+                    components: { Cell: '/components/admin/products/ProductCells#StockEditCell' },
                   },
                 },
                 {
@@ -143,6 +147,14 @@ export const Products: CollectionConfig = {
         {
           label: 'Sizes & colors',
           fields: [
+            {
+              name: 'sizePresets',
+              type: 'ui',
+              admin: {
+                disableListColumn: true,
+                components: { Field: '/components/admin/products/SizePresets#SizePresets' },
+              },
+            },
             {
               name: 'sizes',
               type: 'array',
@@ -230,7 +242,7 @@ export const Products: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description: 'Only published products appear in the store.',
-        components: { Cell: `${CELLS}#StatusCell` },
+        components: { Cell: '/components/admin/products/ProductCells#LiveCell' },
       },
     },
     {

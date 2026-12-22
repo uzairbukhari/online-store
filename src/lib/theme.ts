@@ -178,7 +178,7 @@ const HEX = /^#[0-9a-f]{3,8}$/i
 export const isHex = (value: unknown): value is string => typeof value === 'string' && HEX.test(value)
 
 const pick = <T extends string>(value: unknown, allowed: Record<T, unknown>, fallback: T): T =>
-  typeof value === 'string' && value in allowed ? (value as T) : fallback
+  typeof value === 'string' && Object.hasOwn(allowed, value) ? (value as T) : fallback
 
 const fontStack = (font: unknown, fallback: string) =>
   `'${FONTS.includes(font as Font) ? font : fallback}', system-ui, sans-serif`

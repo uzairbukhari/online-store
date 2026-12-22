@@ -3,6 +3,7 @@ import { ValidationError, type CollectionConfig } from 'payload'
 import type { FieldAccess } from 'payload'
 
 import { isLoggedIn, isSuperAdmin, superAdminOnly } from '@/access/roles'
+import { createStoreEndpoint } from '@/endpoints/createStore'
 import { connectZiina } from '@/lib/payments'
 import { SOCIAL_OPTIONS, validateHref, validateSocialUrl, whatsappDigits } from '@/lib/social'
 import { canEditStore, normalizeHost } from '@/lib/tenant'
@@ -47,6 +48,7 @@ export const Tenants: CollectionConfig = {
     read: isLoggedIn,
     update: isLoggedIn,
   },
+  endpoints: [createStoreEndpoint],
   hooks: {
     beforeChange: [connectZiina],
     beforeValidate: [

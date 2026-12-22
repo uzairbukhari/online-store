@@ -13,8 +13,8 @@ $input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type=
 }
 
 .doc-header__title {
-  font-size: clamp(30px, 3.4vw, 44px) !important;
-  line-height: 1.05 !important;
+  font-size: clamp(22px, 2.2vw, 28px) !important;
+  line-height: 1.2 !important;
 }
 
 .doc-controls {
@@ -26,7 +26,7 @@ $input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type=
 .tabs-field__content-wrap,
 .document-fields__fields:not(:has(> .tabs-field)):not(:has(.counter-order)) {
   padding: calc(var(--base) * 1.2) !important;
-  border: 1px solid var(--theme-elevation-100);
+  border: 1px solid var(--counter-line);
   border-radius: var(--style-radius-l);
   background: var(--counter-card);
   box-shadow: var(--counter-shadow);
@@ -41,9 +41,9 @@ $input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type=
   display: inline-flex !important;
   flex-wrap: wrap;
   gap: 2px !important;
-  padding: 4px !important;
+  padding: 3px !important;
   border: 0 !important;
-  border-radius: 999px;
+  border-radius: var(--style-radius-m);
   background: var(--theme-elevation-100);
 
   &::after,
@@ -54,9 +54,9 @@ $input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type=
 
 .tabs-field__tab-button {
   margin: 0 !important;
-  padding: 8px 16px !important;
+  padding: 6px 14px !important;
   border: 0 !important;
-  border-radius: 999px !important;
+  border-radius: var(--style-radius-s) !important;
   color: var(--theme-elevation-600) !important;
   font-weight: 600 !important;
   transition:
@@ -74,7 +74,7 @@ $input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type=
 
   &--active {
     background: var(--counter-card) !important;
-    box-shadow: 0 1px 2px rgba(27, 25, 23, 0.12);
+    box-shadow: 0 1px 2px rgba(18, 18, 20, 0.12);
     color: var(--theme-text) !important;
   }
 }
@@ -106,11 +106,11 @@ $input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type=
 // Inputs.
 #{$input},
 .rs__control {
-  min-height: 42px;
+  min-height: 40px;
   border: 1px solid var(--theme-elevation-150) !important;
   border-radius: var(--style-radius-m) !important;
   background: var(--counter-card) !important;
-  box-shadow: inset 0 1px 1px rgba(27, 25, 23, 0.03);
+  box-shadow: inset 0 1px 1px rgba(18, 18, 20, 0.03);
   font-size: 14px !important;
   transition:
     border-color 0.15s,
@@ -151,7 +151,7 @@ $input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type=
 .rs__menu {
   overflow: hidden;
   border-radius: var(--style-radius-m) !important;
-  box-shadow: 0 12px 32px rgba(27, 25, 23, 0.16) !important;
+  box-shadow: 0 12px 32px rgba(18, 18, 20, 0.16) !important;
 }
 
 // Menus in the edit page's sidebar (Status, Category) sit near the bottom of the screen, where a menu that opens
@@ -167,29 +167,29 @@ $input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type=
 }
 
 .rs__option--is-focused {
-  background: var(--counter-accent-soft) !important;
+  background: var(--counter-hover) !important;
 }
 
 .rs__option--is-selected {
-  background: var(--counter-accent) !important;
-  color: var(--counter-on-accent) !important;
+  background: var(--counter-ink) !important;
+  color: var(--counter-on-ink) !important;
 }
 
-// Checkboxes in the accent.
+// Checkboxes in ink.
 .checkbox-input--checked .checkbox-input__icon,
 .checkbox-input__input:checked + .checkbox-input__icon {
-  border-color: var(--counter-accent) !important;
-  background: var(--counter-accent) !important;
+  border-color: var(--counter-ink) !important;
+  background: var(--counter-ink) !important;
 
   svg path {
-    stroke: var(--counter-on-accent) !important;
+    stroke: var(--counter-on-ink) !important;
   }
 }
 
 // Collapsibles and array rows read as nested cards.
 .collapsible {
   overflow: hidden;
-  border: 1px solid var(--theme-elevation-100) !important;
+  border: 1px solid var(--counter-line) !important;
   border-radius: var(--style-radius-l) !important;
   background: var(--counter-card);
 }
@@ -208,9 +208,8 @@ $input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type=
   h3,
   .array-field__title,
   .blocks-field__title {
-    font-family: var(--font-display);
-    font-size: 24px !important;
-    font-weight: 400 !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
   }
 }
 
@@ -255,7 +254,7 @@ $input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type=
 
 .counter-preview__card {
   overflow: hidden;
-  border: 1px solid var(--theme-elevation-100);
+  border: 1px solid var(--counter-line);
   border-radius: var(--style-radius-l);
   background: var(--counter-card);
   box-shadow: var(--counter-shadow);
@@ -301,7 +300,7 @@ $input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type=
 
 .counter-preview__draft {
   right: 10px;
-  background: rgba(27, 25, 23, 0.78);
+  background: rgba(18, 18, 20, 0.78);
   color: #fff;
 }
 
@@ -318,9 +317,9 @@ $input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type=
 }
 
 .counter-preview__title {
-  font-family: var(--font-display);
-  font-size: 20px;
-  line-height: 1.15;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .counter-preview__price {
@@ -410,7 +409,7 @@ $input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type=
 }
 
 .counter-price__code {
-  min-height: 42px;
+  min-height: 40px;
   border-radius: var(--style-radius-m) 0 0 var(--style-radius-m) !important;
 }
 
@@ -426,4 +425,27 @@ $input: '.field-type input:not([type="checkbox"]):not([type="radio"]):not([type=
   width: fit-content !important;
   min-width: 0 !important;
   max-width: 100%;
+}
+
+// Payload pulls tabs out to the screen edge; here they line up with everything else on the page.
+.document-fields__fields > .render-fields > .tabs-field,
+.tabs-field {
+  margin-right: 0 !important;
+  margin-left: 0 !important;
+}
+
+.tabs-field__tabs-wrap,
+.tabs-field__tabs {
+  padding-right: 3px !important;
+  padding-left: 3px !important;
+
+  &::before,
+  &::after {
+    display: none !important;
+  }
+}
+
+.tabs-field__tabs-wrap {
+  padding: 0 !important;
+  border: 0 !important;
 }
