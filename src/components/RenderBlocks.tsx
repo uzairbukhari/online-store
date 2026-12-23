@@ -2,7 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { CSSProperties } from 'react'
 
-import { mediaOf } from '@/lib/media'
+import { cropPosition, mediaOf } from '@/lib/media'
 import { safeHref } from '@/lib/social'
 import { getHomeReviews, getStoreSummary } from '@/lib/reviews'
 import { formatMoney } from '@/lib/money'
@@ -151,6 +151,7 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
       const categories = await getCategories(store.id)
       if (!categories.length) return null
       if (block.layout === 'list') return <CategoryRows heading={block.heading} intro={block.intro} categories={categories} store={store} />
+      if (block.picks?.length) return <CategoryPicks heading={block.heading} intro={block.intro} picks={block.picks} categories={categories} store={store} />
       return (
         <section className="container-store py-16">
           <div className="mb-6 empty:hidden sm:mb-8">
@@ -276,15 +277,23 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
         </section>
       )
     }
-    case 'features':
-      if (!block.items?.length) return null
+    case 'features': {
+      const tokens = storeTokens(store)
+      // A line about a setting the store does not have (no free delivery, say) is left out instead of ending in a gap.
+      const fill = (text?: string | null) =>
+        text && ![...text.matchAll(/\{\{(\w+)\}\}/g)].some(([, key]) => tokens[key] === '') ? fillTokens(text, tokens) : null
+      const items = (block.items ?? []).flatMap((item) => {
+        const title = fill(item.title)
+        return title ? [{ ...item, title, text: fill(item.text) }] : []
+      })
+      if (!items.length) return null
       return (
         <section>
           <div className="container-store py-12">
             {block.heading && <h2 className="reveal mb-8 text-center text-2xl sm:text-3xl">{block.heading}</h2>}
-            <ul className="grid grid-cols-2 gap-x-6 gap-y-8 border-y border-line py-8 lg:grid-cols-4">
-              {block.items.map((item, index) => (
-                <li key={item.id ?? index} className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+            <ul className={`grid gap-x-6 gap-y-8 border-y border-line py-8 ${items.length === 3 ? 'sm:grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'}`}>
+              {items.map((item, index) => (
+                <li key={item.id ?? index} className={`flex gap-4 ${items.length === 3 ? '' : 'flex-col gap-3 sm:flex-row sm:items-start sm:gap-4'}`}>
                   <span className="shrink-0 text-accent-ink">
                     <FeatureIcon name={item.icon} />
                   </span>
@@ -298,6 +307,7 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
           </div>
         </section>
       )
+    }
     case 'testimonials': {
       const reviews = await getHomeReviews(store.id, block.source ?? 'featured', block.limit ?? 6)
       // Stores with no reviews yet keep showing the quotes typed into the block.
@@ -503,6 +513,56 @@ async function CategoryRows({ heading, intro, categories, store }: RowsProps) {
           )
         })}
       </ol>
+    </section>
+  )
+}
+
+type PicksProps = RowsProps & { picks: NonNullable<Extract<NonNullable<Page['layout']>[number], { blockType: 'categoryList' }>['picks']> }
+
+// A few chosen categories as tall photos. One with nothing in it right now is left out.
+async function CategoryPicks({ heading, intro, picks, categories, store }: PicksProps) {
+  const { byCategory } = await getCatalogFacts(store.id)
+  const tiles = picks.flatMap(({ id, category: picked, label }) => {
+    const category = categories.find((one) => one.id === (typeof picked === 'object' ? picked?.id : picked))
+    const facts = category && byCategory.get(category.id)
+    return category && facts ? [{ id: id ?? category.id, category, facts, name: label || category.title }] : []
+  })
+  if (!tiles.length) return null
+  const columns = { 1: '', 2: 'grid-cols-2', 3: 'grid-cols-2 sm:grid-cols-3', 4: 'grid-cols-2 lg:grid-cols-4' }[tiles.length]
+  return (
+    <section className="container-store pb-4 pt-16 lg:pt-24">
+      <SectionHead heading={heading} intro={intro} action={{ label: 'Shop all', href: '/products' }} />
+      <ul className={`mt-8 grid gap-3 sm:gap-4 lg:mt-12 ${columns}`}>
+        {tiles.map(({ id, category, facts, name }, index) => {
+          const image = mediaOf(category.image)
+          // With three on a phone, the first spans the row so none sits alone.
+          const wide = tiles.length === 3 && index === 0
+          return (
+            <li key={id} className={`reveal ${wide ? 'max-sm:col-span-2' : ''}`}>
+              <Link
+                href={`/products?category=${encodeURIComponent(category.slug ?? '')}`}
+                className={`group relative flex items-end overflow-hidden rounded-store bg-soft ${wide ? 'aspect-[4/3] sm:aspect-[3/4]' : 'aspect-[3/4]'}`}
+              >
+                {image?.url && (
+                  <Image
+                    src={image.sizes?.card?.url || image.url}
+                    alt=""
+                    fill
+                    sizes="(min-width: 1024px) 25vw, 50vw"
+                    style={{ objectPosition: cropPosition(image) }}
+                    className="object-cover transition duration-700 group-hover:scale-105"
+                  />
+                )}
+                <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+                <span className="relative flex flex-col gap-1 p-4 text-white sm:p-5">
+                  <span className="font-heading text-lg font-semibold uppercase leading-tight sm:text-2xl">{name}</span>
+                  <span className="num text-sm font-medium text-white/80">From {formatMoney(facts.from, store.currency, store.locale ?? undefined)}</span>
+                </span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
     </section>
   )
 }
