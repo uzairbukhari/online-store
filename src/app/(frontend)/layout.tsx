@@ -145,7 +145,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
                   </div>
                 }
               >
-                <div className="site-header-inner container-store grid grid-cols-[1fr_auto] items-center gap-4 lg:grid-cols-[1fr_auto_1fr]">
+                <div className="site-header-inner container-store grid grid-cols-[1fr_auto] items-center gap-4 lg:grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)]">
                   <div className="flex min-w-0 items-center gap-1">
                     <MobileMenu storeName={store.name} categories={menu} pages={pageLinks} socials={socials} whatsapp={whatsapp} />
                     {brand}

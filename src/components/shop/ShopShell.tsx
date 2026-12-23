@@ -157,7 +157,7 @@ export function ShopShell({ categories, category, search, sort, filters, facets,
             <fieldset>
               <legend className="mb-3 text-sm font-medium">Size</legend>
               <div className="flex flex-wrap gap-2">
-                {facets.sizes.map((size) => (
+                {facets.sizes.map(({ name: size }) => (
                   <button key={size} type="button" className="chip min-h-11 min-w-12 justify-center" aria-pressed={Boolean(filters.sizes?.includes(size))} onClick={() => toggle('size', size)}>
                     {size}
                   </button>

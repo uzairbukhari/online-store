@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { MAX_QTY, maxQuantity, reconcileCart, type CartItem } from '@/lib/cart'
 import { checkField, checkForm } from '@/lib/checkoutForm'
 import { countFilters, parseShopParams } from '@/lib/shopQuery'
-import { getProducts, getShopFacets } from '@/lib/store'
+import { getProducts, getShopFacets, matchOptions } from '@/lib/store'
 import { contrast, readableAccent } from '@/lib/theme'
 import type { Product, Tenant } from '@/payload-types'
 import { getTestPayload, unique } from './helpers'
@@ -106,8 +106,17 @@ describe('product search and filters', () => {
   it('never shows drafts or another store', async () => {
     expect(await titles({ search: 'silk' })).toEqual(['Silk dress', 'Silk scarf'])
     const facets = await getShopFacets(store.id, {})
-    expect(facets.sizes.sort()).toEqual(['M', 'S'])
+    expect(facets.sizes.map(({ name }) => name).sort()).toEqual(['M', 'S'])
     expect(facets).toMatchObject({ minPrice: 50, maxPrice: 300, hasSale: true })
+  })
+
+  it('treats different spellings of a size as one choice', async () => {
+    const shop = (await payload.create({ collection: 'tenants', data: { name: 'Shop', slug: unique('shop'), currency: 'AED' } })) as Tenant
+    for (const value of ['Medium', 'medium', 'Medium ']) await add(shop, { sizes: [{ value }] })
+    const { sizes } = await getShopFacets(shop.id, {})
+    expect(sizes.map(({ name }) => name.toLowerCase())).toEqual(['medium'])
+    const { totalDocs } = await getProducts({ tenantId: shop.id, filters: { sizes: matchOptions(['Medium'], sizes) } })
+    expect(totalDocs).toBe(3)
   })
 
   it('combines filters', async () => {

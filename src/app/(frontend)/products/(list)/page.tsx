@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { ProductGrid } from '@/components/shop/ProductCard'
 import { ShopShell } from '@/components/shop/ShopShell'
 import { countFilters, parseShopParams, SORTS, type ShopParams } from '@/lib/shopQuery'
-import { getCategories, getProducts, getShopFacets, requireStore } from '@/lib/store'
+import { getCategories, getProducts, getShopFacets, matchOptions, requireStore } from '@/lib/store'
 
 type Props = { searchParams: Promise<ShopParams> }
 
@@ -29,9 +29,16 @@ export default async function ProductsPage({ searchParams }: Props) {
   const active = categories.find(({ slug }) => slug === category)
   const query = { categoryId: active?.id, search }
 
+  const options = getShopFacets(store.id, query)
+  // Only a size or color filter has to wait for the options; everything else loads side by side.
+  const picked = async () => {
+    if (!filters.sizes?.length && !filters.colors?.length) return filters
+    const { sizes, colors } = await options
+    return { ...filters, sizes: matchOptions(filters.sizes, sizes), colors: matchOptions(filters.colors, colors) }
+  }
   const [result, facets] = await Promise.all([
-    getProducts({ tenantId: store.id, ...query, filters, sort: SORTS[sort].value, page }),
-    getShopFacets(store.id, query),
+    picked().then((matched) => getProducts({ tenantId: store.id, ...query, filters: matched, sort: SORTS[sort].value, page })),
+    options,
   ])
 
   const pageHref = (target: number) => {

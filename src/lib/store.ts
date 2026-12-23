@@ -96,7 +96,24 @@ export const getProducts = async ({
   return payload.find({ collection: 'products', where: productWhere(tenantId, query), sort, limit, page, depth: 1 })
 }
 
-export type ShopFacets = { sizes: string[]; colors: { name: string; hex: string | null }[]; minPrice: number; maxPrice: number; hasSale: boolean }
+// `values` holds every spelling found on products, so "Medium", "medium" and "Medium " are one choice.
+export type FacetOption = { name: string; values: string[]; hex?: string | null }
+export type ShopFacets = { sizes: FacetOption[]; colors: FacetOption[]; minPrice: number; maxPrice: number; hasSale: boolean }
+
+const optionKey = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase()
+
+const addOption = (options: Map<string, FacetOption>, value: string, hex?: string | null) => {
+  const key = optionKey(value)
+  if (!key) return
+  const option = options.get(key) ?? { name: value.trim().replace(/\s+/g, ' '), values: [] }
+  if (!option.values.includes(value)) option.values.push(value)
+  option.hex ??= hex
+  options.set(key, option)
+}
+
+// Turns the picked names back into the exact values saved on products.
+export const matchOptions = (picked: string[] | undefined, options: FacetOption[]) =>
+  picked?.flatMap((name) => options.find((option) => optionKey(option.name) === optionKey(name))?.values ?? [name])
 
 // What the filter panel can offer for a category or search, before any filter is applied.
 export const getShopFacets = async (tenantId: number, query: Omit<ProductQuery, 'filters'>): Promise<ShopFacets> => {
@@ -109,16 +126,16 @@ export const getShopFacets = async (tenantId: number, query: Omit<ProductQuery, 
     pagination: false,
     depth: 0,
   })
-  const sizes = new Set<string>()
-  const colors = new Map<string, string | null>()
+  const sizes = new Map<string, FacetOption>()
+  const colors = new Map<string, FacetOption>()
   for (const product of docs) {
-    for (const { value } of product.sizes ?? []) sizes.add(value)
-    for (const { name, hex } of product.colors ?? []) if (!colors.get(name)) colors.set(name, hex ?? null)
+    for (const { value } of product.sizes ?? []) addOption(sizes, value)
+    for (const { name, hex } of product.colors ?? []) addOption(colors, name, hex)
   }
   const prices = docs.map((product) => product.price)
   return {
-    sizes: [...sizes],
-    colors: [...colors].map(([name, hex]) => ({ name, hex })),
+    sizes: [...sizes.values()],
+    colors: [...colors.values()],
     minPrice: prices.length ? Math.floor(Math.min(...prices)) : 0,
     maxPrice: prices.length ? Math.ceil(Math.max(...prices)) : 0,
     hasSale: docs.some((product) => typeof product.compareAtPrice === 'number'),

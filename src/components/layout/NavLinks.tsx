@@ -20,7 +20,8 @@ export function NavLinks({ categories }: Props) {
     })),
   ]
   return (
-    <nav className="hidden items-center gap-1 text-sm lg:flex" aria-label="Shop">
+    // One line only: links that do not fit wrap out of view, and Shop all still leads to every category.
+    <nav className="hidden h-11 flex-wrap items-center gap-x-1 overflow-hidden text-sm lg:flex" aria-label="Shop">
       {links.map((link) => (
         <Link
           key={link.href}
