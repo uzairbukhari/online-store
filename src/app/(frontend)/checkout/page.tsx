@@ -17,17 +17,8 @@ const COUNTRY_BY_CURRENCY: Record<string, string> = {
 export default async function CheckoutPage() {
   const store = await requireStore()
   return (
-    <div className="container-store py-10">
-      <ol className="mb-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted" aria-label="Checkout steps">
-        <li>Cart</li>
-        <li aria-hidden className="h-px w-8 bg-line" />
-        <li className="text-accent" aria-current="step">
-          Details
-        </li>
-        <li aria-hidden className="h-px w-8 bg-line" />
-        <li>Confirmation</li>
-      </ol>
-      <h1 className="mb-8 text-4xl sm:text-6xl">Checkout</h1>
+    <div className="container-store py-8 sm:py-12">
+      <h1 className="section-title mb-8 sm:mb-10">Checkout</h1>
       {store.codEnabled || ziinaReady(store) ? (
         <CheckoutForm
           defaultCountry={COUNTRY_BY_CURRENCY[store.currency] ?? ''}

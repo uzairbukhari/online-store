@@ -33,7 +33,7 @@ export const Reviews: CollectionConfig = {
     {
       type: 'row',
       fields: [
-        { name: 'rating', type: 'number', required: true, min: 1, max: 5, defaultValue: 5, admin: { description: 'Stars, 1 to 5' } },
+        { name: 'rating', type: 'number', required: true, min: 1, max: 5, defaultValue: 5, admin: { description: 'Stars, 1 to 5', components: { Cell: '/components/admin/cells#RatingCell' } } },
         { name: 'reviewDate', label: 'Date', type: 'date', admin: { date: { pickerAppearance: 'dayOnly' } } },
       ],
     },
@@ -69,7 +69,7 @@ export const Reviews: CollectionConfig = {
         { label: 'Waiting for approval', value: 'pending' },
         { label: 'Hidden', value: 'hidden' },
       ],
-      admin: { position: 'sidebar' },
+      admin: { position: 'sidebar', components: { Cell: '/components/admin/cells#ReviewStatusCell' } },
     },
     {
       name: 'featured',

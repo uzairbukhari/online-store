@@ -30,6 +30,7 @@ export function GoogleSignIn() {
         <div className="counter-divider">or</div>
       )}
       <GoogleSignInMessage />
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a route handler that redirects to Google, so it needs a full page load */}
       <a href="/next/auth/google" className={`counter-google${isCloudflareWorker ? ' counter-google--primary' : ''}`}>
         <GoogleMark />
         Continue with Google

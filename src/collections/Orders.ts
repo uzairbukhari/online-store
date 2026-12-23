@@ -14,9 +14,13 @@ export const Orders: CollectionConfig = {
   admin: {
     group: 'Sell',
     useAsTitle: 'orderNumber',
-    defaultColumns: ['orderNumber', 'status', 'customerName', 'city', 'total', 'createdAt'],
+    defaultColumns: ['orderNumber', 'status', 'customerName', 'city', 'paymentStatus', 'total', 'createdAt'],
     listSearchableFields: ['orderNumber', 'customerName', 'phone', 'email', 'city'],
-    description: 'Cash on delivery and card orders. Open one to confirm, ship or cancel it.',
+    description: 'Cash on delivery and card orders. Click an order number for a quick look, or change its status right here.',
+    components: {
+      beforeListTable: ['/components/admin/orders/OrdersToolbar#OrdersToolbar'],
+      edit: { beforeDocumentControls: ['/components/admin/ui/BackToList#BackToList'] },
+    },
   },
   access: {
     create: () => false,
@@ -38,13 +42,14 @@ export const Orders: CollectionConfig = {
     },
     {
       name: 'orderNumber',
+      label: 'Order',
       type: 'text',
       required: true,
       unique: true,
       index: true,
       access: fixedAtCheckout,
       // Shown in the receipt header; kept as a list column and search field only.
-      admin: { position: 'sidebar', readOnly: true, components: { Field: false } },
+      admin: { position: 'sidebar', readOnly: true, components: { Field: false, Cell: '/components/admin/orders/OrderCells#OrderNumberCell' } },
     },
     {
       name: 'accessToken',
@@ -66,7 +71,7 @@ export const Orders: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description: 'Or use the buttons on the receipt.',
-        components: { Cell: `${CELLS}#StatusCell` },
+        components: { Cell: '/components/admin/orders/OrderCells#OrderStatusCell' },
       },
     },
     {
@@ -83,6 +88,7 @@ export const Orders: CollectionConfig = {
     },
     {
       name: 'paymentStatus',
+      label: 'Payment',
       type: 'select',
       required: true,
       defaultValue: 'not_required',
@@ -97,6 +103,7 @@ export const Orders: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description: 'Card payments update this on their own. Mark Refunded after you refund in Ziina.',
+        components: { Cell: `${CELLS}#PaymentCell` },
       },
     },
     {
@@ -120,7 +127,7 @@ export const Orders: CollectionConfig = {
         {
           type: 'row',
           fields: [
-            { name: 'customerName', type: 'text', required: true },
+            { name: 'customerName', label: 'Customer', type: 'text', required: true },
             { name: 'phone', type: 'text', required: true },
             { name: 'email', type: 'email' },
           ],

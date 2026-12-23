@@ -21,6 +21,7 @@ export function PreviewBridge({ theme }: { theme: ThemeInput }) {
           <RefreshRouteOnSave refresh={() => router.refresh()} serverURL={serverURL} />
         </>
       )}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a route handler that clears cookies, so it needs a full page load */}
       <a
         href="/next/exit-preview"
         className="fixed bottom-3 left-3 z-[60] rounded-full bg-black/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white backdrop-blur"
@@ -32,8 +33,12 @@ export function PreviewBridge({ theme }: { theme: ThemeInput }) {
   )
 }
 
+// The admin sends the whole document being edited. Theme fields are plain values with nothing to look up,
+// so they are used as they arrive instead of asking the server to merge them first.
+const themeAsSent: NonNullable<Parameters<typeof useLivePreview>[0]['requestHandler']> = async ({ data }) => Response.json(data.data)
+
 function LiveTheme({ theme, serverURL }: { theme: ThemeInput; serverURL: string }) {
-  const { data } = useLivePreview<ThemeInput>({ initialData: theme, serverURL, depth: 0 })
+  const { data } = useLivePreview<ThemeInput>({ initialData: theme, serverURL, depth: 0, requestHandler: themeAsSent })
 
   useEffect(() => {
     // Page edits arrive here too; only store documents carry theme fields.

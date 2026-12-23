@@ -1,29 +1,30 @@
-// Admin theme ("Counter"): warm paper neutrals, ink text, one rose accent.
+// Admin theme ("Counter"): cool neutrals, hairline borders, ink buttons. The rose accent only marks
+// what needs attention.
 // Payload's own styles sit in @layer payload-default, so these unlayered rules win.
 @import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Instrument+Serif&display=swap');
 
 :root {
-  --color-base-0: rgb(252, 250, 247);
-  --color-base-50: rgb(245, 242, 237);
-  --color-base-100: rgb(236, 232, 226);
-  --color-base-150: rgb(224, 219, 212);
-  --color-base-200: rgb(208, 202, 194);
-  --color-base-250: rgb(192, 186, 178);
-  --color-base-300: rgb(176, 170, 162);
-  --color-base-350: rgb(160, 154, 146);
-  --color-base-400: rgb(144, 138, 130);
-  --color-base-450: rgb(128, 122, 115);
-  --color-base-500: rgb(113, 107, 100);
-  --color-base-550: rgb(100, 94, 88);
-  --color-base-600: rgb(88, 83, 77);
-  --color-base-650: rgb(76, 71, 66);
-  --color-base-700: rgb(64, 60, 56);
-  --color-base-750: rgb(53, 49, 46);
-  --color-base-800: rgb(42, 39, 36);
-  --color-base-850: rgb(34, 31, 29);
-  --color-base-900: rgb(27, 25, 23);
-  --color-base-950: rgb(20, 18, 17);
-  --color-base-1000: rgb(14, 12, 11);
+  --color-base-0: #ffffff;
+  --color-base-50: #f7f7f8;
+  --color-base-100: #eeeef0;
+  --color-base-150: #e3e3e7;
+  --color-base-200: #d5d5db;
+  --color-base-250: #c4c4cb;
+  --color-base-300: #b0b0b8;
+  --color-base-350: #9a9aa4;
+  --color-base-400: #868690;
+  --color-base-450: #73737d;
+  --color-base-500: #63636c;
+  --color-base-550: #56565f;
+  --color-base-600: #4a4a52;
+  --color-base-650: #3f3f46;
+  --color-base-700: #34343a;
+  --color-base-750: #2a2a2f;
+  --color-base-800: #212125;
+  --color-base-850: #19191c;
+  --color-base-900: #121214;
+  --color-base-950: #0c0c0e;
+  --color-base-1000: #070708;
 
   // Moss green for success (Payload uses blue by default).
   --color-success-50: rgb(238, 245, 236);
@@ -47,55 +48,79 @@
   --color-success-950: rgb(18, 30, 17);
 
   --font-body: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
   --style-radius-s: 6px;
-  --style-radius-m: 10px;
-  --style-radius-l: 16px;
+  --style-radius-m: 8px;
+  --style-radius-l: 12px;
 
   // Shared tokens for the custom admin views.
   --counter-accent: #b4295e;
-  --counter-accent-soft: rgba(180, 41, 94, 0.1);
+  --counter-accent-soft: rgba(180, 41, 94, 0.08);
   --counter-on-accent: #ffffff;
-  --counter-card: var(--theme-elevation-0);
-  --counter-shadow: 0 1px 0 rgba(27, 25, 23, 0.04), 0 1px 3px rgba(27, 25, 23, 0.06);
+  --counter-ink: #19191c;
+  --counter-on-ink: #ffffff;
+  --counter-card: #ffffff;
+  --counter-line: #e6e6ea;
+  --counter-hover: rgba(25, 25, 28, 0.045);
+  --counter-shadow: 0 1px 2px rgba(18, 18, 20, 0.05);
+  --counter-shadow-pop: 0 0 0 1px rgba(18, 18, 20, 0.06), 0 16px 48px -12px rgba(18, 18, 20, 0.28);
+  --counter-ease: cubic-bezier(0.32, 0.72, 0, 1);
   --accessibility-outline: 2px solid var(--counter-accent);
   --accessibility-outline-offset: 2px;
 }
 
 html[data-theme='light'] {
-  --theme-bg: var(--theme-elevation-50);
-  --counter-card: var(--theme-elevation-0);
+  --theme-bg: #f7f7f8;
 }
 
 html[data-theme='dark'] {
-  --counter-accent: #e8749f;
-  --counter-accent-soft: rgba(232, 116, 159, 0.14);
-  --counter-on-accent: #1b1917;
-  --counter-card: var(--theme-elevation-50);
-  --counter-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+  --theme-bg: #121214;
+  // Secondary text stays readable on dark cards.
+  --theme-elevation-400: var(--color-base-400);
+  --theme-elevation-500: var(--color-base-350);
+  --counter-accent: #f07ba6;
+  --counter-accent-soft: rgba(240, 123, 166, 0.12);
+  --counter-on-accent: #19191c;
+  --counter-ink: #f7f7f8;
+  --counter-on-ink: #121214;
+  --counter-card: #19191c;
+  --counter-line: #2a2a2f;
+  --counter-hover: rgba(255, 255, 255, 0.055);
+  --counter-shadow: none;
+  --counter-shadow-pop: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 48px -12px rgba(0, 0, 0, 0.7);
 }
 
 body {
   font-feature-settings: 'ss01', 'cv11';
 }
 
-// Headings use the display serif for a warmer, editorial voice.
 .doc-header__title,
 .collection-list__header h1,
 .list-header h1,
-.dashboard h1,
-.counter-display {
-  font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: -0.01em;
+.dashboard h1 {
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
-// Primary buttons wear the accent.
+// Primary buttons are ink.
 .btn--style-primary {
-  --bg-color: var(--counter-accent);
-  --color: var(--counter-on-accent);
-  --hover-bg: color-mix(in srgb, var(--counter-accent) 85%, black);
-  --hover-color: var(--counter-on-accent);
+  --bg-color: var(--counter-ink);
+  --color: var(--counter-on-ink);
+  --hover-bg: color-mix(in srgb, var(--counter-ink) 86%, var(--theme-bg));
+  --hover-color: var(--counter-on-ink);
+}
+
+.btn {
+  border-radius: var(--style-radius-m);
+  transition:
+    background 0.12s,
+    border-color 0.12s,
+    transform 0.1s;
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
 }
 
 :focus-visible {
@@ -106,7 +131,10 @@ body {
 // Bigger touch targets on phones.
 @media (max-width: 768px) {
   .btn {
+    display: inline-flex;
     min-height: 44px;
+    align-items: center;
+    justify-content: center;
   }
 }
 
@@ -129,3 +157,7 @@ body {
 @import '../../components/admin/styles/forms';
 @import '../../components/admin/styles/lists';
 @import '../../components/admin/styles/nav';
+@import '../../components/admin/styles/overlay';
+@import '../../components/admin/styles/customers';
+@import '../../components/admin/styles/setup';
+@import '../../components/admin/styles/slips';

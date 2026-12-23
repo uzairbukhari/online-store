@@ -5,9 +5,8 @@ import type { UIFieldClientComponent } from 'payload'
 import { useEffect, useState } from 'react'
 
 import { formatMoney } from '@/lib/money'
+import { LOW_STOCK } from '@/lib/stock'
 import { useStoreCurrency } from '../hooks/useStoreCurrency'
-
-const LOW_STOCK = 3
 
 const idOf = (value: unknown): string | null =>
   value && typeof value === 'object' && 'id' in value ? String(value.id) : value ? String(value) : null

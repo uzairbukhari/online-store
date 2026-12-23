@@ -2,10 +2,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 10px;
-  border-radius: 999px;
+  padding: 1px 8px;
+  border-radius: 6px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 20px;
   white-space: nowrap;
   background: var(--theme-elevation-100);
@@ -33,6 +33,10 @@
     color: var(--theme-error-700);
   }
   &--info {
+    background: #e8effc;
+    color: #23509e;
+  }
+  &--new {
     background: var(--counter-accent-soft);
     color: var(--counter-accent);
   }
@@ -43,17 +47,9 @@
 }
 
 html[data-theme='dark'] .counter-badge {
-  &--good {
-    background: var(--theme-success-900);
-    color: var(--theme-success-200);
-  }
-  &--warn {
-    background: var(--theme-warning-900);
-    color: var(--theme-warning-200);
-  }
-  &--bad {
-    background: var(--theme-error-900);
-    color: var(--theme-error-200);
+  &--info {
+    background: #1b2a47;
+    color: #a9c6fa;
   }
 }
 
@@ -101,5 +97,149 @@ html[data-theme='dark'] .counter-badge {
   + input {
     border-top-left-radius: 0 !important;
     border-bottom-left-radius: 0 !important;
+  }
+}
+
+// Order status and stock edit in place: they look like badges until hovered or focused.
+.counter-pill-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+
+  .counter-badge {
+    padding-right: 24px;
+  }
+
+  > svg {
+    position: absolute;
+    right: 7px;
+    width: 10px;
+    height: 10px;
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  select {
+    position: absolute;
+    inset: -8px;
+    width: calc(100% + 16px);
+    opacity: 0;
+    cursor: pointer;
+    font: inherit;
+  }
+
+  &:focus-within .counter-badge {
+    outline: var(--accessibility-outline);
+    outline-offset: 2px;
+  }
+
+  &:hover .counter-badge {
+    filter: brightness(0.97);
+  }
+
+  &[aria-busy='true'] {
+    opacity: 0.6;
+  }
+}
+
+.counter-stock-edit {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  input {
+    width: 76px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: var(--style-radius-s);
+    background: transparent;
+    color: var(--theme-text);
+    font: inherit;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    transition:
+      border-color 0.12s,
+      background 0.12s;
+
+    &::placeholder {
+      color: var(--theme-elevation-450);
+    }
+    &:hover {
+      border-color: var(--theme-elevation-200);
+    }
+    &:focus {
+      border-color: var(--counter-ink);
+      background: var(--counter-card);
+      outline: none;
+    }
+  }
+
+  &[aria-busy='true'] {
+    opacity: 0.6;
+  }
+}
+
+.counter-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--theme-elevation-600);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+
+  span {
+    position: relative;
+    width: 28px;
+    height: 16px;
+    border-radius: 999px;
+    background: var(--theme-elevation-250);
+    transition: background 0.15s;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.18s var(--counter-ease);
+    }
+  }
+
+  &[aria-checked='true'] span {
+    background: var(--theme-success-500);
+
+    &::after {
+      transform: translateX(12px);
+    }
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+}
+
+.counter-order-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--theme-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }

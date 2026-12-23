@@ -25,8 +25,8 @@ const shrink = async (file: File): Promise<Blob | null> => {
 const EXAMPLE = 'Price 250, sale price 199, 10 in stock, sizes one size, colors cognac and black, soft leather'
 
 const styles = {
-  card: { marginBottom: 24, padding: 20, border: '1px solid var(--theme-elevation-150)', borderRadius: 12, background: 'var(--theme-elevation-50)' },
-  title: { margin: 0, fontSize: 16, fontWeight: 600 },
+  card: { marginBottom: 20, padding: '14px 18px', border: '1px solid var(--counter-line)', borderRadius: 12, background: 'var(--counter-card)' },
+  title: { margin: 0, fontSize: 14, fontWeight: 600 },
   hint: { margin: '4px 0 0', color: 'var(--theme-elevation-600)', fontSize: 13 },
   grid: { display: 'grid', gridTemplateColumns: 'minmax(160px, 220px) 1fr', gap: 16, marginTop: 16 },
   drop: {
@@ -164,7 +164,7 @@ export const GenerateWithAI: UIFieldClientComponent = () => {
           <p style={styles.hint}>Upload a photo and a few details and AI will write the product for you.</p>
         </div>
         <button type="button" className="btn btn--style-primary btn--size-medium" style={{ margin: 0 }} onClick={() => setOpen(true)}>
-          <span className="btn__content">✨ Generate product with AI</span>
+          <span className="btn__content">Generate product with AI</span>
         </button>
       </div>
     )
@@ -173,7 +173,7 @@ export const GenerateWithAI: UIFieldClientComponent = () => {
   return (
     <div style={styles.card} aria-disabled={busy}>
       {overlay}
-      <p style={styles.title}>✨ Generate product with AI</p>
+      <p style={styles.title}>Generate product with AI</p>
       <p style={styles.hint}>
         You get a draft with title, description, details, colors and category. Nothing is published until you say so.
       </p>

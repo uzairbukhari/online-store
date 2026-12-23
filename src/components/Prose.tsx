@@ -38,11 +38,11 @@ function inline(text: string, keyPrefix: string): ReactNode[] {
       if (!href) return link[1]
       const external = /^(https?:|mailto:)/.test(href)
       return external ? (
-        <a key={key} href={href} className="underline decoration-accent underline-offset-4 transition hover:text-accent">
+        <a key={key} href={href} className="underline decoration-accent-ink underline-offset-4 transition hover:text-accent-ink">
           {link[1]}
         </a>
       ) : (
-        <Link key={key} href={href} className="underline decoration-accent underline-offset-4 transition hover:text-accent">
+        <Link key={key} href={href} className="underline decoration-accent-ink underline-offset-4 transition hover:text-accent-ink">
           {link[1]}
         </Link>
       )
@@ -62,7 +62,7 @@ function renderBlock(lines: string[], key: string): ReactNode {
   }
   if (lines.every((line) => line.startsWith('- '))) {
     return (
-      <ul key={key} className="list-disc space-y-2 pl-5 leading-relaxed text-fg/80 marker:text-accent">
+      <ul key={key} className="list-disc space-y-2 pl-5 leading-relaxed text-fg/80 marker:text-accent-ink">
         {lines.map((line, i) => (
           <li key={i}>{inline(line.slice(2), `${key}-${i}`)}</li>
         ))}
@@ -71,7 +71,7 @@ function renderBlock(lines: string[], key: string): ReactNode {
   }
   if (lines.every((line) => /^\d+\. /.test(line))) {
     return (
-      <ol key={key} className="list-decimal space-y-2 pl-5 leading-relaxed text-fg/80 marker:text-accent">
+      <ol key={key} className="list-decimal space-y-2 pl-5 leading-relaxed text-fg/80 marker:text-accent-ink">
         {lines.map((line, i) => (
           <li key={i}>{inline(line.replace(/^\d+\. /, ''), `${key}-${i}`)}</li>
         ))}

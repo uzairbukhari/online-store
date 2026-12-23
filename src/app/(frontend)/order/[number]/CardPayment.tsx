@@ -16,21 +16,23 @@ export function RetryPayment({ orderNumber, accessToken, children }: { orderNumb
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
-  const retry = () =>
+  const retry = () => {
+    if (pending) return
     startTransition(async () => {
       setError(null)
       const result = await retryPayment(orderNumber, accessToken)
       if (result.ok) window.location.assign(result.redirectUrl)
       else setError(result.error)
     })
+  }
 
   return (
     <div className="mt-6 print:hidden">
-      <button type="button" className="btn" onClick={retry} disabled={pending}>
-        {pending ? 'Taking you to payment…' : children}
+      <button type="button" className="btn" onClick={retry} aria-busy={pending} aria-disabled={pending}>
+        {children}
       </button>
       {error && (
-        <p className="mt-3 text-sm text-accent" role="alert">
+        <p className="mt-3 text-sm text-danger" role="alert">
           {error}
         </p>
       )}

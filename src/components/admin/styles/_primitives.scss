@@ -1,10 +1,8 @@
 // Shared building blocks for the custom admin views.
 .counter-eyebrow {
   margin: 0 0 4px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--theme-elevation-500);
 }
 
@@ -13,15 +11,16 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid var(--theme-elevation-200);
-  border-radius: 999px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  box-shadow: var(--counter-shadow);
   background: var(--counter-card);
   color: var(--theme-text);
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 550;
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
@@ -32,11 +31,11 @@
     transform 0.1s;
 
   &:hover {
-    border-color: var(--theme-elevation-400);
-    background: var(--theme-elevation-50);
+    border-color: var(--theme-elevation-250);
+    background: linear-gradient(var(--counter-hover), var(--counter-hover)), var(--counter-card);
   }
   &:active {
-    transform: translateY(1px);
+    transform: scale(0.98);
   }
   &:disabled {
     opacity: 0.55;
@@ -44,29 +43,56 @@
   }
 
   &--primary {
-    border-color: var(--counter-accent);
-    background: var(--counter-accent);
-    color: var(--counter-on-accent);
+    border-color: var(--counter-ink);
+    background: var(--counter-ink);
+    color: var(--counter-on-ink);
     &:hover {
-      border-color: var(--counter-accent);
-      background: color-mix(in srgb, var(--counter-accent) 85%, black);
+      border-color: var(--counter-ink);
+      background: color-mix(in srgb, var(--counter-ink) 86%, var(--theme-bg));
     }
   }
   &--ghost {
     border-color: transparent;
     background: transparent;
+    box-shadow: none;
     &:hover {
       border-color: transparent;
-      background: var(--theme-elevation-100);
+      background: var(--counter-hover);
     }
   }
   &--wa {
     border-color: #25d366;
     color: #128c4b;
   }
+  &--danger {
+    color: var(--theme-error-600);
+  }
+  &--icon {
+    width: 32px;
+    min-height: 32px;
+    padding: 0;
+  }
+  // Saving: the label keeps its width while a spinner turns over it.
+  &[aria-busy='true'] {
+    position: relative;
+    color: transparent !important;
+    cursor: progress;
+    opacity: 1;
+
+    &::after {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--theme-elevation-400);
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: counter-spin 0.7s linear infinite;
+    }
+  }
   &--small {
-    min-height: 34px;
-    padding: 0 12px;
+    min-height: 30px;
+    padding: 0 10px;
     font-size: 13px;
   }
 
@@ -81,7 +107,7 @@ html[data-theme='dark'] .counter-btn--wa {
 
 .counter-card {
   padding: var(--base);
-  border: 1px solid var(--theme-elevation-100);
+  border: 1px solid var(--counter-line);
   border-radius: var(--style-radius-l);
   background: var(--counter-card);
   box-shadow: var(--counter-shadow);
@@ -97,8 +123,8 @@ html[data-theme='dark'] .counter-btn--wa {
 
 .counter-card__title {
   margin: 0 0 12px;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   letter-spacing: 0;
   line-height: 1.3;
 
@@ -108,9 +134,9 @@ html[data-theme='dark'] .counter-btn--wa {
 }
 
 .counter-link {
-  color: var(--counter-accent);
+  color: var(--theme-elevation-600);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   &:hover {
     text-decoration: underline;
@@ -130,7 +156,87 @@ html[data-theme='dark'] .counter-btn--wa {
 
 .counter-empty__title {
   margin-bottom: 4px !important;
-  font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--theme-text);
+}
+
+@keyframes counter-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes counter-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.counter-skeleton {
+  border-radius: var(--style-radius-s);
+  background: var(--theme-elevation-100);
+  animation: counter-pulse 1.4s ease-in-out infinite;
+}
+
+.counter-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1280px;
+  padding: calc(var(--base) * 1.2) var(--gutter-h) calc(var(--base) * 4);
+}
+
+.counter-page__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+
+  h1 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  p {
+    margin: 4px 0 0;
+    color: var(--theme-elevation-500);
+  }
+}
+
+.counter-kbd {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0 5px;
+  border: 1px solid var(--counter-line);
+  border-radius: 5px;
+  background: var(--counter-card);
+  color: var(--theme-elevation-500);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .counter-skeleton,
+  .counter-btn[aria-busy='true']::after {
+    animation-duration: 3s;
+  }
+}
+
+.counter-spinner {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border: 2px solid var(--theme-elevation-200);
+  border-top-color: var(--theme-elevation-600);
+  border-radius: 50%;
+  animation: counter-spin 0.7s linear infinite;
 }

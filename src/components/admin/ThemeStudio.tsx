@@ -47,7 +47,7 @@ const THEME_KEYS = [
 const fontFamily = (font: string) => `'${font}', system-ui, sans-serif`
 
 // Miniature storefront drawn with a set of theme values.
-function Thumbnail({ values, name }: { values: ThemeValues; name: string }) {
+export function Thumbnail({ values, name, headline }: { values: ThemeValues; name: string; headline?: string }) {
   const radius = values.radius === 'full' ? '999px' : RADII[values.radius]
   const button =
     values.buttonStyle === 'gradient'
@@ -87,16 +87,23 @@ function Thumbnail({ values, name }: { values: ThemeValues; name: string }) {
           fontSize: 9,
           borderRadius: values.headerStyle === 'floating' ? 999 : 0,
           background: values.surface === 'glass' ? `${values.backgroundColor}aa` : 'transparent',
-          borderBottom: values.headerStyle === 'floating' ? 'none' : `1px solid ${values.textColor}${values.headerStyle === 'minimal' ? '' : '22'}`,
-          border: values.headerStyle === 'floating' ? `1px solid ${values.textColor}18` : undefined,
+          borderStyle: 'solid',
+          borderWidth: values.headerStyle === 'floating' ? 1 : '0 0 1px',
+          borderColor: `${values.textColor}${values.headerStyle === 'minimal' ? '' : values.headerStyle === 'floating' ? '18' : '22'}`,
+          whiteSpace: 'nowrap',
+          gap: 8,
         }}
       >
-        <strong style={{ fontFamily: fontFamily(values.headingFont), fontSize: 11 }}>{name}</strong>
-        <span style={{ opacity: 0.6 }}>Shop · New · Sale</span>
+        <strong style={{ fontFamily: fontFamily(values.headingFont), fontSize: 11, flexShrink: 0 }}>{name}</strong>
+        <span style={{ opacity: 0.6, overflow: 'hidden', textOverflow: 'ellipsis' }}>Shop · New · Sale</span>
       </div>
       <div style={{ position: 'relative', padding: '12px 12px 0' }}>
         <div style={{ fontFamily: fontFamily(values.headingFont), fontSize: 20, lineHeight: 1, fontWeight: 600, letterSpacing: '-0.02em' }}>
-          New <span style={{ color: values.accentColor }}>season</span>
+          {headline ?? (
+            <>
+              New <span style={{ color: values.accentColor }}>season</span>
+            </>
+          )}
         </div>
         <span style={{ display: 'inline-block', marginTop: 10, padding: '5px 12px', fontSize: 9, fontWeight: 600, borderRadius: radius, ...button }}>
           Shop now
@@ -149,9 +156,9 @@ export const ThemeStudio = () => {
                 cursor: 'pointer',
                 overflow: 'hidden',
                 borderRadius: 10,
-                background: 'var(--theme-elevation-0)',
-                border: active ? '2px solid var(--counter-accent)' : '1px solid var(--theme-elevation-150)',
-                boxShadow: active ? '0 0 0 4px color-mix(in srgb, var(--counter-accent) 20%, transparent)' : 'none',
+                background: 'var(--counter-card)',
+                border: active ? '1px solid var(--counter-ink)' : '1px solid var(--theme-elevation-150)',
+                boxShadow: active ? 'inset 0 0 0 1px var(--counter-ink)' : 'none',
                 transition: 'transform .15s, box-shadow .15s',
               }}
             >
@@ -159,7 +166,7 @@ export const ThemeStudio = () => {
               <div style={{ padding: '10px 12px' }}>
                 <div style={{ fontWeight: 600, display: 'flex', justifyContent: 'space-between' }}>
                   {preset.label}
-                  {active && <span style={{ fontSize: 11, color: 'var(--counter-accent)' }}>● Active</span>}
+                  {active && <span style={{ fontSize: 12, fontWeight: 500 }}>In use</span>}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--theme-elevation-500)' }}>{preset.description}</div>
               </div>
@@ -187,10 +194,10 @@ export const ThemeStudio = () => {
                 gap: 8,
                 padding: '6px 12px 6px 6px',
                 cursor: 'pointer',
-                borderRadius: 999,
-                background: 'var(--theme-elevation-0)',
+                borderRadius: 8,
+                background: 'var(--counter-card)',
                 color: 'var(--theme-text)',
-                border: active ? '2px solid var(--counter-accent)' : '1px solid var(--theme-elevation-150)',
+                border: active ? '1px solid var(--counter-ink)' : '1px solid var(--theme-elevation-150)',
               }}
             >
               <span style={{ display: 'flex' }}>
@@ -217,7 +224,7 @@ export const ThemeStudio = () => {
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 12, fontSize: 12 }}>
         {checks.map(({ label, ratio }) => (
           <span key={label} style={{ color: ratio < 4.5 ? 'var(--theme-error-500)' : 'var(--theme-elevation-500)' }}>
-            {label}: {ratio.toFixed(1)}:1 {ratio < 4.5 ? '— low contrast, hard to read' : '✓ readable'}
+            {label}: {ratio.toFixed(1)}:1 {ratio < 4.5 ? 'is hard to read. Pick a stronger contrast.' : 'reads well'}
           </span>
         ))}
       </div>

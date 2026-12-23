@@ -151,7 +151,7 @@ export interface PayloadMcpApiKeyAuthOperations {
   };
 }
 /**
- * Cash on delivery and card orders. Open one to confirm, ship or cancel it.
+ * Cash on delivery and card orders. Click an order number for a quick look, or change its status right here.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders".
@@ -389,7 +389,7 @@ export interface Media {
   };
 }
 /**
- * Everything you sell. Only published products show in the store.
+ * Everything you sell. Only live products show in the store. Change stock and visibility right in the list.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "products".

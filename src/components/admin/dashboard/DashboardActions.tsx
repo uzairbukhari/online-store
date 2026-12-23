@@ -4,20 +4,9 @@ import { toast } from '@payloadcms/ui'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
-// Small inline edits on the dashboard. They go through the REST API, so the usual access rules apply.
-const patch = async (collection: string, id: number, data: Record<string, unknown>) => {
-  const response = await fetch(`/api/${collection}/${id}?depth=0`, {
-    method: 'PATCH',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  })
-  if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    throw new Error(body?.errors?.[0]?.message ?? 'Could not save')
-  }
-}
+import { patch } from '../lib/api'
 
+// Small inline edits on the dashboard.
 export function ConfirmOrderButton({ id }: { id: number }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
@@ -27,6 +16,7 @@ export function ConfirmOrderButton({ id }: { id: number }) {
       type="button"
       className="counter-btn counter-btn--small counter-btn--primary"
       disabled={busy}
+      aria-busy={busy}
       onClick={async () => {
         setBusy(true)
         try {
@@ -39,7 +29,7 @@ export function ConfirmOrderButton({ id }: { id: number }) {
         }
       }}
     >
-      {busy ? '…' : 'Confirm'}
+      Confirm
     </button>
   )
 }
@@ -76,7 +66,7 @@ export function StockStepper({ id, stock }: { id: number; stock: number }) {
       </button>
       {dirty ? (
         <button type="button" className="counter-stepper__save" disabled={busy} onClick={save}>
-          {busy ? '…' : 'Save'}
+          {busy ? 'Saving' : 'Save'}
         </button>
       ) : null}
     </span>

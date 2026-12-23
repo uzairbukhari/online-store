@@ -51,7 +51,7 @@ export function SocialIcons({ links, className = '' }: { links: SocialLink[]; cl
             rel="noopener noreferrer"
             aria-label={link.label}
             title={link.label}
-            className="surface flex size-10 items-center justify-center rounded-full transition duration-300 hover:-translate-y-0.5 hover:border-accent hover:text-accent"
+            className="flex size-11 items-center justify-center rounded-full border border-fg/15 transition hover:border-fg/50 hover:text-accent-ink"
           >
             <SocialIcon platform={link.platform} />
           </a>

@@ -1,0 +1,226 @@
+// Slide-over panels and the command palette, both native dialogs.
+.counter-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(560px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--theme-bg);
+  box-shadow: var(--counter-shadow-pop);
+  color: var(--theme-text);
+  transform: translateX(100%);
+  transition:
+    transform 0.28s var(--counter-ease),
+    overlay 0.28s allow-discrete,
+    display 0.28s allow-discrete;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+    transform: none;
+  }
+
+  &::backdrop {
+    background: rgba(12, 12, 14, 0.4);
+  }
+
+  @starting-style {
+    &[open] {
+      transform: translateX(100%);
+    }
+  }
+}
+
+.counter-drawer__head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 0 12px 0 20px;
+  border-bottom: 1px solid var(--counter-line);
+
+  h2 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.counter-drawer__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  overscroll-behavior: contain;
+}
+
+.counter-drawer__foot {
+  display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  gap: 8px;
+  padding: 12px 20px max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--counter-line);
+  background: var(--counter-card);
+}
+
+.counter-palette {
+  position: fixed;
+  inset: 12vh 0 auto;
+  width: min(620px, calc(100vw - 24px));
+  max-width: none;
+  max-height: min(520px, 76vh);
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  background: var(--counter-card);
+  box-shadow: var(--counter-shadow-pop);
+  color: var(--theme-text);
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+    animation: counter-palette-in 0.16s ease-out;
+  }
+
+  &::backdrop {
+    background: rgba(12, 12, 14, 0.32);
+  }
+}
+
+@keyframes counter-palette-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.99);
+  }
+}
+
+.counter-palette__input {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--counter-line);
+  color: var(--theme-elevation-500);
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 52px;
+    border: 0;
+    background: none;
+    color: var(--theme-text);
+    font: inherit;
+    font-size: 16px;
+    outline: none;
+
+    &::placeholder {
+      color: var(--theme-elevation-450);
+    }
+  }
+}
+
+.counter-palette__list {
+  flex: 1;
+  margin: 0;
+  overflow-y: auto;
+  padding: 6px;
+  overscroll-behavior: contain;
+}
+
+.counter-palette__group {
+  margin: 0;
+  padding: 10px 10px 4px;
+  color: var(--theme-elevation-500);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.counter-palette__item {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+
+  > svg {
+    flex-shrink: 0;
+    color: var(--theme-elevation-500);
+  }
+
+  &[aria-selected='true'] {
+    background: var(--counter-hover);
+  }
+
+  small {
+    margin-left: auto;
+    overflow: hidden;
+    color: var(--theme-elevation-500);
+    font-size: 12.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.counter-palette__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.counter-palette__foot {
+  display: flex;
+  flex-shrink: 0;
+  gap: 14px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--counter-line);
+  color: var(--theme-elevation-500);
+  font-size: 12px;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  @media (max-width: 768px) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .counter-drawer,
+  .counter-palette[open] {
+    animation: none;
+    transition: none;
+  }
+}
+
+// Toasts: one neutral card, with the icon alone carrying the colour.
+.payload-toast-container .payload-toast-item {
+  gap: 10px;
+  padding: 12px 14px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: var(--counter-card) !important;
+  box-shadow: var(--counter-shadow-pop) !important;
+  color: var(--theme-text) !important;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 500;
+}
