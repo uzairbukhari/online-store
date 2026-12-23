@@ -241,7 +241,7 @@ export interface Tenant {
         id?: string | null;
       }[]
     | null;
-  preset?: ('aurora' | 'noir' | 'editorial' | 'classic') | null;
+  preset?: ('aurora' | 'noir' | 'studio' | 'editorial' | 'classic') | null;
   primaryColor?: string | null;
   accentColor?: string | null;
   backgroundColor?: string | null;
@@ -263,6 +263,7 @@ export interface Tenant {
         | 'Playfair Display'
         | 'Bodoni Moda'
         | 'Cormorant Garamond'
+        | 'Switzer'
       )
     | null;
   bodyFont?:
@@ -282,17 +283,26 @@ export interface Tenant {
         | 'Playfair Display'
         | 'Bodoni Moda'
         | 'Cormorant Garamond'
+        | 'Switzer'
       )
     | null;
   radius?: ('none' | 'sm' | 'md' | 'lg' | 'full') | null;
   surface?: ('solid' | 'glass') | null;
-  headerStyle?: ('solid' | 'floating' | 'minimal') | null;
+  headerStyle?: ('solid' | 'floating' | 'minimal' | 'overlay') | null;
   buttonStyle?: ('solid' | 'gradient' | 'outline') | null;
   cardStyle?: ('minimal' | 'lift' | 'glass') | null;
   /**
    * Shoppers whose device asks for reduced motion never see animations.
    */
   motion?: ('none' | 'subtle' | 'rich') | null;
+  /**
+   * Shows the store name for a second when a shopper first opens the home page.
+   */
+  openingAnimation?: boolean | null;
+  /**
+   * Large line above the footer button. Leave empty for the standard one.
+   */
+  footerHeading?: string | null;
   /**
    * Shown as icons in the footer and mobile menu
    */
@@ -565,6 +575,9 @@ export interface Page {
         | PromoBlock
         | TestimonialsBlock
         | TextBlock
+        | StatementBlock
+        | StatsBlock
+        | FaqBlock
       )[]
     | null;
   updatedAt: string;
@@ -589,6 +602,9 @@ export interface HeroBlock {
    * Keeps text readable over a full-width image
    */
   overlay?: ('none' | 'light' | 'medium' | 'dark' | 'fade') | null;
+  /**
+   * Stores on the Studio look always center it
+   */
   align?: ('left' | 'center') | null;
   ctaLabel?: string | null;
   ctaHref?: string | null;
@@ -635,6 +651,8 @@ export interface FeaturesBlock {
  */
 export interface CategoryListBlock {
   heading?: string | null;
+  intro?: string | null;
+  layout?: ('tiles' | 'list') | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'categoryList';
@@ -645,7 +663,9 @@ export interface CategoryListBlock {
  */
 export interface ProductGridBlock {
   heading?: string | null;
+  intro?: string | null;
   category?: (number | null) | Category;
+  layout?: ('grid' | 'carousel') | null;
   featuredOnly?: boolean | null;
   limit?: number | null;
   columns?: ('2' | '3' | '4') | null;
@@ -680,6 +700,7 @@ export interface TestimonialsBlock {
    */
   eyebrow?: string | null;
   heading?: string | null;
+  intro?: string | null;
   source?: ('featured' | 'latest') | null;
   layout?: ('cards' | 'row' | 'spotlight') | null;
   limit?: number | null;
@@ -709,6 +730,59 @@ export interface TextBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'text';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StatementBlock".
+ */
+export interface StatementBlock {
+  /**
+   * A few large sentences about the store. The words light up as shoppers scroll.
+   */
+  text: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'statement';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StatsBlock".
+ */
+export interface StatsBlock {
+  /**
+   * Write {{pieces}}, {{collections}}, {{from_price}} or {{free_shipping}} to show the store's real, current number.
+   */
+  items?:
+    | {
+        value: string;
+        label: string;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'stats';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FaqBlock".
+ */
+export interface FaqBlock {
+  heading?: string | null;
+  intro?: string | null;
+  /**
+   * Store settings such as {{free_shipping}}, {{shipping_fee}} and {{email}} can be used in answers.
+   */
+  items?:
+    | {
+        question: string;
+        answer: string;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'faq';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1088,6 +1162,9 @@ export interface PagesSelect<T extends boolean = true> {
         promo?: T | PromoBlockSelect<T>;
         testimonials?: T | TestimonialsBlockSelect<T>;
         text?: T | TextBlockSelect<T>;
+        statement?: T | StatementBlockSelect<T>;
+        stats?: T | StatsBlockSelect<T>;
+        faq?: T | FaqBlockSelect<T>;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -1148,6 +1225,8 @@ export interface FeaturesBlockSelect<T extends boolean = true> {
  */
 export interface CategoryListBlockSelect<T extends boolean = true> {
   heading?: T;
+  intro?: T;
+  layout?: T;
   id?: T;
   blockName?: T;
 }
@@ -1157,7 +1236,9 @@ export interface CategoryListBlockSelect<T extends boolean = true> {
  */
 export interface ProductGridBlockSelect<T extends boolean = true> {
   heading?: T;
+  intro?: T;
   category?: T;
+  layout?: T;
   featuredOnly?: T;
   limit?: T;
   columns?: T;
@@ -1187,6 +1268,7 @@ export interface PromoBlockSelect<T extends boolean = true> {
 export interface TestimonialsBlockSelect<T extends boolean = true> {
   eyebrow?: T;
   heading?: T;
+  intro?: T;
   source?: T;
   layout?: T;
   limit?: T;
@@ -1209,6 +1291,47 @@ export interface TestimonialsBlockSelect<T extends boolean = true> {
 export interface TextBlockSelect<T extends boolean = true> {
   heading?: T;
   body?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StatementBlock_select".
+ */
+export interface StatementBlockSelect<T extends boolean = true> {
+  text?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StatsBlock_select".
+ */
+export interface StatsBlockSelect<T extends boolean = true> {
+  items?:
+    | T
+    | {
+        value?: T;
+        label?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FaqBlock_select".
+ */
+export interface FaqBlockSelect<T extends boolean = true> {
+  heading?: T;
+  intro?: T;
+  items?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
   id?: T;
   blockName?: T;
 }
@@ -1295,6 +1418,8 @@ export interface TenantsSelect<T extends boolean = true> {
   buttonStyle?: T;
   cardStyle?: T;
   motion?: T;
+  openingAnimation?: T;
+  footerHeading?: T;
   socials?:
     | T
     | {

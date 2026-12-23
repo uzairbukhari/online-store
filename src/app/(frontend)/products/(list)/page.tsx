@@ -1,10 +1,14 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
 
 import { ProductGrid } from '@/components/shop/ProductCard'
 import { ShopShell } from '@/components/shop/ShopShell'
+import { cropPosition, mediaOf } from '@/lib/media'
 import { countFilters, parseShopParams, SORTS, type ShopParams } from '@/lib/shopQuery'
-import { getCategories, getProducts, getShopFacets, matchOptions, requireStore } from '@/lib/store'
+import { getCategories, getPage, getProducts, getShopFacets, matchOptions, requireStore } from '@/lib/store'
+import { presetOf } from '@/lib/theme'
+import type { Category } from '@/payload-types'
 
 type Props = { searchParams: Promise<ShopParams> }
 
@@ -19,6 +23,14 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     alternates: { canonical: active ? `/products?category=${active.slug}` : '/products' },
     robots: search ? { index: false } : undefined,
   }
+}
+
+// The category's own photo, or the one from the top of the home page.
+const bannerPhoto = async (tenantId: number, category?: Category) => {
+  const own = mediaOf(category?.image)
+  if (own) return own
+  const hero = (await getPage(tenantId, 'home'))?.layout?.find((block) => block.blockType === 'hero')
+  return mediaOf(hero?.image)
 }
 
 export default async function ProductsPage({ searchParams }: Props) {
@@ -49,10 +61,32 @@ export default async function ProductsPage({ searchParams }: Props) {
     return next.size ? `/products?${next}` : '/products'
   }
 
+  const title = active?.title ?? (search ? 'Search results' : 'Shop all')
+  const banner = presetOf(store) === 'studio' && !search ? await bannerPhoto(store.id, active) : null
+
   return (
     <div className="container-store py-8 sm:py-12">
-      <h1 className="text-[clamp(2.25rem,1.4rem+4vw,4.5rem)] leading-none">{active?.title ?? (search ? 'Search results' : 'Shop all')}</h1>
-      {active?.description && <p className="mt-4 max-w-2xl text-muted">{active.description}</p>}
+      {banner?.url ? (
+        <div className="studio-banner mb-8">
+          <Image
+            src={banner.url}
+            alt=""
+            fill
+            priority
+            sizes="(min-width: 1280px) 80rem, 100vw"
+            className="hero-zoom object-cover"
+            style={{ objectPosition: cropPosition(banner) }}
+          />
+          <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/10" />
+          <h1 className="section-title blur-in relative">{title}</h1>
+          {active?.description && <p className="relative mt-2 max-w-xl font-medium text-white/80">{active.description}</p>}
+        </div>
+      ) : (
+        <>
+          <h1 className="text-[clamp(2.25rem,1.4rem+4vw,4.5rem)] leading-none">{title}</h1>
+          {active?.description && <p className="mt-4 max-w-2xl text-muted">{active.description}</p>}
+        </>
+      )}
 
       <ShopShell
         categories={categories.map(({ title, slug }) => ({ title, slug }))}

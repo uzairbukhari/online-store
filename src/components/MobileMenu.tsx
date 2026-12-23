@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import type { SocialLink } from '@/lib/social'
 import { SocialIcons } from './SocialIcons'
@@ -14,9 +14,11 @@ type Props = {
   pages: { title: string; slug: string }[]
   socials: SocialLink[]
   whatsapp: string | null
+  // Replaces the menu icon with this, at every screen size.
+  label?: ReactNode
 }
 
-export function MobileMenu({ storeName, categories, pages, socials, whatsapp }: Props) {
+export function MobileMenu({ storeName, categories, pages, socials, whatsapp, label }: Props) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
   const search = useSearchParams().toString()
@@ -27,8 +29,8 @@ export function MobileMenu({ storeName, categories, pages, socials, whatsapp }: 
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} className="icon-btn -ml-2 lg:hidden">
-        <Icon name="menu" size={22} />
+      <button type="button" onClick={() => setOpen(true)} aria-label={label ? undefined : 'Open menu'} aria-expanded={open} className={label ? 'nav-word' : 'icon-btn -ml-2 lg:hidden'}>
+        {label ?? <Icon name="menu" size={22} />}
       </button>
 
       <Sheet open={open} onClose={() => setOpen(false)} label="Menu" side="left">

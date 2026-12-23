@@ -5,6 +5,7 @@ import { useEffect } from 'react'
 
 import {
   contrast,
+  fontHrefs,
   FONTS,
   PRESETS,
   RADII,
@@ -18,13 +19,15 @@ import {
 // Loads every selectable font once so previews render in the real typefaces.
 export const useStoreFonts = () => {
   useEffect(() => {
-    const id = 'theme-studio-fonts'
-    if (document.getElementById(id)) return
-    const link = document.createElement('link')
-    link.id = id
-    link.rel = 'stylesheet'
-    link.href = `https://fonts.googleapis.com/css2?${FONTS.map((f) => `family=${f.replace(/ /g, '+')}:wght@400;600;700`).join('&')}&display=swap`
-    document.head.appendChild(link)
+    for (const [index, href] of fontHrefs(FONTS, [400, 600, 700]).entries()) {
+      const id = `theme-studio-fonts-${index}`
+      if (document.getElementById(id)) continue
+      const link = document.createElement('link')
+      link.id = id
+      link.rel = 'stylesheet'
+      link.href = href
+      document.head.appendChild(link)
+    }
   }, [])
 }
 

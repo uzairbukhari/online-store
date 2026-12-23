@@ -745,3 +745,302 @@ body[data-motion='none'] .accordion::details-content {
     box-shadow: none;
   }
 }
+
+/* ---------- See-through header ---------- */
+
+/* No bar: the page blurs away softly as it passes underneath. */
+body[data-header='overlay'] .site-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -1.5rem;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--header-wash, var(--store-bg)) 45%, transparent), transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent);
+  mask-image: linear-gradient(to bottom, #000 45%, transparent);
+}
+
+/* ---------- Studio ---------- */
+
+body[data-preset='studio'] {
+  --heading-tracking: -0.02em;
+  --heading-weight: 600;
+  --header-height: 4rem;
+}
+
+body[data-preset='studio'] .site-header-inner {
+  height: var(--header-height);
+}
+
+body[data-preset='studio'] :is(h1, h2),
+body[data-preset='studio'] .btn,
+body[data-preset='studio'] .btn-outline {
+  text-transform: uppercase;
+}
+
+body[data-preset='studio'] .section-title {
+  font-size: clamp(1.75rem, 1.35rem + 1.7vw, 2.8125rem);
+  line-height: 1.1;
+}
+
+@layer components {
+  body[data-preset='studio'] :is(.btn, .btn-outline) {
+    @apply px-5 py-3;
+    letter-spacing: 0;
+    font-weight: 600;
+  }
+}
+
+body[data-preset='studio'] :is(.btn, .btn-outline):not(:disabled):hover {
+  transform: none;
+  box-shadow: none;
+}
+
+body[data-preset='studio'] .btn:not(:disabled):hover {
+  opacity: 0.85;
+}
+
+/* The name on the hero already says it, so the strip above the header steps aside there. */
+body[data-preset='studio']:has(.studio-hero) .announcement {
+  display: none;
+}
+
+body[data-preset='studio'] .announcement {
+  background: var(--store-bg) !important;
+  color: color-mix(in srgb, var(--store-fg) 65%, var(--store-bg)) !important;
+}
+
+/* A header that is all words: HOME, SHOP, SEARCH, BAG */
+@layer components {
+  .nav-words {
+    @apply flex items-center gap-x-3 sm:gap-x-5;
+  }
+
+  .nav-word {
+    @apply inline-flex min-h-11 items-center whitespace-nowrap text-[13px] font-semibold uppercase transition hover:opacity-60 sm:text-sm;
+  }
+}
+
+.nav-words > :not(dialog):has(~ :not(dialog))::after {
+  content: ',';
+  /* Not read out. */
+  content: ',' / '';
+}
+
+.studio-title {
+  font-size: clamp(2.75rem, 1.6rem + 4.2vw, 5.25rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.studio-bleed {
+  min-height: 100svh;
+}
+
+body[data-preset='studio'] #main > .studio-bleed:first-child {
+  margin-top: calc(var(--header-height) * -1);
+}
+
+/* Over the photo the header is white on every palette. */
+body[data-preset='studio']:has(.studio-hero.text-white) .site-header:not([data-past='true']) {
+  --header-wash: #000;
+  color: #fff;
+}
+
+.studio-facts {
+  @apply grid grid-cols-2 gap-x-4 gap-y-2 text-[11px] font-semibold uppercase sm:text-sm lg:flex lg:justify-between;
+}
+
+.studio-facts > :nth-child(even) {
+  @apply max-lg:text-right;
+}
+
+/* The chat bubble waits until the photo has scrolled away, so it never sits on the line of facts. */
+.whatsapp-bubble {
+  transition-property: opacity, visibility, transform, background-color, box-shadow;
+}
+
+body:has(.studio-hero.text-white):not(:has(.site-header[data-past='true'])) .whatsapp-bubble {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.gallery {
+  overscroll-behavior-x: contain;
+}
+
+.gallery-card {
+  @apply relative mr-4 flex aspect-[4/5] w-[70vw] max-w-[20rem] shrink-0 items-end overflow-hidden rounded-store bg-soft p-4 text-white sm:w-[20rem] sm:p-5;
+}
+
+.category-row {
+  @apply grid grid-cols-[1fr_auto] items-start gap-x-6 gap-y-3 py-6 transition-colors duration-300 lg:grid-cols-[1.4fr_1fr_1.2fr_auto] lg:gap-x-10 lg:py-7;
+}
+
+.category-row > :nth-child(2),
+.category-row > :nth-child(3) {
+  @apply max-lg:col-start-1;
+}
+
+.category-row-photo {
+  @apply relative aspect-[4/5] w-20 overflow-hidden rounded-store bg-soft max-lg:col-start-2 max-lg:row-span-3 max-lg:row-start-1 lg:w-24;
+}
+
+.studio-banner {
+  @apply relative flex min-h-[52svh] flex-col justify-end overflow-hidden rounded-store bg-black p-5 text-white sm:p-8;
+}
+
+.studio-wordmark {
+  font-size: clamp(4rem, 11vw, 10rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--store-fg) 10%, var(--store-bg));
+  user-select: none;
+}
+
+/* Shop, product, cart and checkout pieces in the same voice. */
+body[data-preset='studio'] .card-body h3 {
+  @apply text-sm !font-semibold uppercase;
+}
+
+body[data-preset='studio'] .accordion > summary {
+  @apply text-base font-semibold;
+}
+
+body[data-preset='studio'] .chip {
+  @apply font-medium uppercase;
+  font-size: 0.8125rem;
+}
+
+body[data-preset='studio'] .bg-tint {
+  background: var(--store-bg);
+}
+
+body[data-preset='studio'] .badge-sale {
+  border-radius: 3px;
+  background: #fff;
+  color: #000;
+}
+
+body[data-preset='studio'] .grain::after,
+body[data-preset='studio'] .glow {
+  display: none;
+}
+
+/* The store name before the home page opens. */
+.opening {
+  display: none;
+}
+
+@keyframes blur-in {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translateY(14px);
+  }
+}
+
+@keyframes light-up {
+  from {
+    opacity: 0.25;
+  }
+}
+
+@keyframes opening-name {
+  0% {
+    opacity: 0;
+    filter: blur(12px);
+  }
+  35%,
+  75% {
+    opacity: 1;
+    filter: none;
+  }
+  100% {
+    opacity: 0;
+    filter: blur(8px);
+  }
+}
+
+@keyframes opening-away {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-opening='true'] .opening {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background: var(--store-bg);
+    text-align: center;
+    font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+    pointer-events: none;
+    animation: opening-away 0.5s 1.1s ease both;
+  }
+
+  html[data-opening='true'] .opening > span {
+    animation: opening-name 1.2s ease both;
+  }
+
+  body:not([data-motion='none']) .blur-in {
+    animation: blur-in 0.9s var(--blur-delay, 0ms) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  html[data-opening='true'] body:not([data-motion='none']) .studio-hero .blur-in {
+    animation-delay: calc(1.1s + var(--blur-delay, 0ms));
+  }
+
+  body:not([data-motion='none']) .gallery-card {
+    transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  body:not([data-motion='none']) .gallery-card:hover {
+    transform: translateY(-0.75rem);
+  }
+
+  body:not([data-motion='none']) .category-row-photo img,
+  body:not([data-motion='none']) .gallery-card img {
+    transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  body:not([data-motion='none']) .category-row:hover .category-row-photo img {
+    transform: scale(1.08);
+  }
+
+  @supports (animation-timeline: view()) {
+    body[data-preset='studio']:not([data-motion='none']) .reveal {
+      animation-name: blur-in;
+    }
+
+    body:not([data-motion='none']) .statement {
+      view-timeline: --statement block;
+    }
+
+    body:not([data-motion='none']) .statement > span {
+      animation: light-up linear both;
+      animation-timeline: --statement;
+      animation-range: cover calc(18% + var(--word) * 34%) cover calc(24% + var(--word) * 34%);
+    }
+  }
+}
+
+@media (hover: hover) {
+  .category-row:hover {
+    background: color-mix(in srgb, var(--store-fg) 5%, transparent);
+  }
+}

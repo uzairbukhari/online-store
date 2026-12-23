@@ -1,5 +1,5 @@
 import { slugify } from '@/hooks/slugify'
-import { PRESETS, type PresetName } from './theme'
+import { DEFAULT_PRESET, PRESETS, type PresetName } from './theme'
 
 // Where a store sells decides its currency, number format and phone code, so one choice fills them all.
 export const COUNTRIES = {
@@ -38,7 +38,7 @@ const amount = (value: unknown) => (value === '' || value === null || value === 
 // Shared by the form and the server, so both reject the same things with the same words.
 export const parseNewStore = (raw: Record<string, unknown>): { input: NewStoreInput; errors: NewStoreErrors } => {
   const text = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
-  const preset = (typeof raw.preset === 'string' && Object.hasOwn(PRESETS, raw.preset) ? raw.preset : 'classic') as PresetName
+  const preset = (typeof raw.preset === 'string' && Object.hasOwn(PRESETS, raw.preset) ? raw.preset : DEFAULT_PRESET) as PresetName
   const palettes = PRESETS[preset].palettes.length
   const palette = Number.isInteger(raw.palette) && Number(raw.palette) >= 0 && Number(raw.palette) < palettes ? Number(raw.palette) : null
   const name = text(raw.name, 80)
@@ -74,6 +74,7 @@ export const newStoreData = (input: NewStoreInput) => {
   const { currency, locale } = COUNTRIES[input.country]
   const preset = PRESETS[input.preset]
   const palette = input.palette === null ? null : preset.palettes[input.palette]
+  const studio = input.preset === 'studio'
   const colors = palette
     ? { primaryColor: palette.primaryColor, accentColor: palette.accentColor, backgroundColor: palette.backgroundColor, textColor: palette.textColor }
     : {}
@@ -100,8 +101,8 @@ export const newStoreData = (input: NewStoreInput) => {
         ctaHref: '/products',
         align: 'left' as const,
       },
-      ...(input.categories.length ? [{ blockType: 'categoryList' as const, heading: 'Shop by category' }] : []),
-      { blockType: 'productGrid' as const, heading: 'New in', featuredOnly: false, limit: 8, columns: '4' as const },
+      ...(input.categories.length ? [{ blockType: 'categoryList' as const, heading: 'Shop by category', layout: studio ? ('list' as const) : ('tiles' as const) }] : []),
+      { blockType: 'productGrid' as const, heading: 'New in', layout: studio ? ('carousel' as const) : ('grid' as const), featuredOnly: false, limit: 8, columns: '4' as const },
     ],
   }
 }

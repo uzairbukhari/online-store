@@ -16,13 +16,16 @@ import { MobileMenu } from '@/components/MobileMenu'
 import { PreviewBridge } from '@/components/PreviewBridge'
 import { SocialIcons } from '@/components/SocialIcons'
 import { StoreProvider } from '@/components/StoreContext'
+import { Opening } from '@/components/studio/Opening'
+import { SmoothScroll } from '@/components/studio/SmoothScroll'
+import { StudioFooter } from '@/components/studio/StudioFooter'
 import { Icon } from '@/components/ui/Sheet'
 import { WhatsAppButton } from '@/components/WhatsAppButton'
 import { mediaOf } from '@/lib/media'
 import { ziinaReady } from '@/lib/payments'
 import { safeHref, socialLinks, whatsappLink } from '@/lib/social'
 import { getCategories, getPageLinks, getStore, isPreview } from '@/lib/store'
-import { googleFontsHref, resolveTheme, themeAttrs, themeStyle } from '@/lib/theme'
+import { resolveTheme, themeAttrs, themeFontHrefs, themeStyle } from '@/lib/theme'
 import './styles.css'
 
 // Every page depends on the request host (which store), so never prerender at build time.
@@ -85,7 +88,19 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   const menu = categories.map(({ title, slug }) => ({ title, slug }))
   const whatsapp = store.whatsappButton ? whatsappLink(store.whatsappNumber, store.whatsappMessage) : null
 
-  const brand = (
+  const studio = theme.preset === 'studio'
+  const menuProps = { storeName: store.name, categories: menu, pages: pageLinks, socials, whatsapp }
+
+  const brand = studio ? (
+    <Link href="/" className="flex shrink-0 items-center text-xl font-bold uppercase tracking-tight sm:text-2xl" aria-label={store.name}>
+      {wideLogo && logo?.url ? (
+        <Image src={logo.url} alt="" width={logo.width ?? 160} height={logo.height ?? 40} priority className="h-9 w-auto max-w-[160px] object-contain" />
+      ) : (
+        // Just the first word, like a mark. The full name is on the hero and in the footer.
+        `${store.name.trim().split(/\s+/)[0]}.`
+      )}
+    </Link>
+  ) : (
     <Link href="/" className="flex shrink-0 items-center gap-3 font-heading text-xl tracking-tight sm:text-2xl">
       {logo?.url && (
         <Image
@@ -108,13 +123,22 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   )
 
   return (
-    <html lang={(store.locale ?? 'en').split('-')[0]}>
+    // The opening animation marks <html> before React starts.
+    <html lang={(store.locale ?? 'en').split('-')[0]} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="stylesheet" href={googleFontsHref(store)} />
+        {themeFontHrefs(store).map((href) => (
+          <link key={href} rel="stylesheet" href={href} />
+        ))}
       </head>
       <body style={themeStyle(store)} {...themeAttrs(store)} className="flex min-h-screen flex-col antialiased">
+        {studio && theme.motion !== 'none' && (
+          <>
+            {store.openingAnimation !== false && !preview && <Opening name={store.name} />}
+            <SmoothScroll />
+          </>
+        )}
         <StoreProvider
           store={{
             name: store.name,
@@ -145,17 +169,42 @@ export default async function StoreLayout({ children }: { children: React.ReactN
                   </div>
                 }
               >
-                <div className="site-header-inner container-store grid grid-cols-[1fr_auto] items-center gap-4 lg:grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)]">
-                  <div className="flex min-w-0 items-center gap-1">
-                    <MobileMenu storeName={store.name} categories={menu} pages={pageLinks} socials={socials} whatsapp={whatsapp} />
+                {studio ? (
+                  <div className="site-header-inner container-store flex items-center justify-between gap-4">
                     {brand}
+                    <nav className="nav-words" aria-label="Main">
+                      <Link href="/" className="nav-word max-sm:hidden">
+                        Home
+                      </Link>
+                      <Link href="/products" className="nav-word">
+                        Shop
+                      </Link>
+                      <MobileMenu
+                        {...menuProps}
+                        label={
+                          <>
+                            <span className="sm:hidden">Menu</span>
+                            <span className="max-sm:hidden">Collections</span>
+                          </>
+                        }
+                      />
+                      <SearchPanel categories={menu} label="Search" />
+                      <CartLink label="Cart" />
+                    </nav>
                   </div>
-                  <NavLinks categories={menu} />
-                  <div className="flex items-center justify-end">
-                    <SearchPanel categories={menu} />
-                    <CartLink />
+                ) : (
+                  <div className="site-header-inner container-store grid grid-cols-[1fr_auto] items-center gap-4 lg:grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)]">
+                    <div className="flex min-w-0 items-center gap-1">
+                      <MobileMenu {...menuProps} />
+                      {brand}
+                    </div>
+                    <NavLinks categories={menu} />
+                    <div className="flex items-center justify-end">
+                      <SearchPanel categories={menu} />
+                      <CartLink />
+                    </div>
                   </div>
-                </div>
+                )}
               </CheckoutChrome>
             </header>
 
@@ -168,83 +217,87 @@ export default async function StoreLayout({ children }: { children: React.ReactN
                 </footer>
               }
             >
-              <footer className="site-footer mt-24 border-t border-line">
-                <div className={`container-store grid grid-cols-2 gap-x-6 gap-y-12 py-16 ${pageLinks.length ? 'md:grid-cols-[1.5fr_1fr_1fr_1fr]' : 'md:grid-cols-[1.5fr_1fr_1fr]'}`}>
-                  <div className="col-span-2 space-y-5 md:col-span-1">
-                    <p className="font-heading text-3xl tracking-tight">{store.name}</p>
-                    {store.tagline && <p className="max-w-sm text-muted">{store.tagline}</p>}
-                    <SocialIcons links={socials} />
-                  </div>
-                  <div>
-                    <p className="mb-4 text-sm font-semibold">Shop</p>
-                    <ul className="space-y-1 text-sm">
-                      <li>
-                        <Link href="/products" className="inline-flex min-h-9 items-center text-muted transition hover:text-fg">
-                          All products
-                        </Link>
-                      </li>
-                      {categories.slice(0, 6).map((category) => (
-                        <li key={category.id}>
-                          <Link href={`/products?category=${category.slug}`} className="inline-flex min-h-9 items-center text-muted transition hover:text-fg">
-                            {category.title}
+              {studio ? (
+                <StudioFooter store={store} categories={categories} pages={pageLinks} socials={socials} whatsapp={whatsapp} />
+              ) : (
+                <footer className="site-footer mt-24 border-t border-line">
+                  <div className={`container-store grid grid-cols-2 gap-x-6 gap-y-12 py-16 ${pageLinks.length ? 'md:grid-cols-[1.5fr_1fr_1fr_1fr]' : 'md:grid-cols-[1.5fr_1fr_1fr]'}`}>
+                    <div className="col-span-2 space-y-5 md:col-span-1">
+                      <p className="font-heading text-3xl tracking-tight">{store.name}</p>
+                      {store.tagline && <p className="max-w-sm text-muted">{store.tagline}</p>}
+                      <SocialIcons links={socials} />
+                    </div>
+                    <div>
+                      <p className="mb-4 text-sm font-semibold">Shop</p>
+                      <ul className="space-y-1 text-sm">
+                        <li>
+                          <Link href="/products" className="inline-flex min-h-9 items-center text-muted transition hover:text-fg">
+                            All products
                           </Link>
                         </li>
-                      ))}
-                    </ul>
-                  </div>
-                  {pageLinks.length > 0 && (
-                    <div>
-                      <p className="mb-4 text-sm font-semibold">Help</p>
-                      <ul className="space-y-1 text-sm">
-                        {pageLinks.map((page) => (
-                          <li key={page.slug}>
-                            <Link href={`/${page.slug}`} className="inline-flex min-h-9 items-center text-muted transition hover:text-fg">
-                              {page.title}
+                        {categories.slice(0, 6).map((category) => (
+                          <li key={category.id}>
+                            <Link href={`/products?category=${category.slug}`} className="inline-flex min-h-9 items-center text-muted transition hover:text-fg">
+                              {category.title}
                             </Link>
                           </li>
                         ))}
                       </ul>
                     </div>
-                  )}
-                  <div className="col-span-2 md:col-span-1">
-                    <p className="mb-4 text-sm font-semibold">Why shop with us</p>
-                    <ul className="space-y-3 text-sm">
-                      {store.codEnabled && (
+                    {pageLinks.length > 0 && (
+                      <div>
+                        <p className="mb-4 text-sm font-semibold">Help</p>
+                        <ul className="space-y-1 text-sm">
+                          {pageLinks.map((page) => (
+                            <li key={page.slug}>
+                              <Link href={`/${page.slug}`} className="inline-flex min-h-9 items-center text-muted transition hover:text-fg">
+                                {page.title}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    <div className="col-span-2 md:col-span-1">
+                      <p className="mb-4 text-sm font-semibold">Why shop with us</p>
+                      <ul className="space-y-3 text-sm">
+                        {store.codEnabled && (
+                          <li className="flex items-center gap-3">
+                            <span className="text-accent-ink"><FeatureIcon name="cash" /></span> Cash on delivery
+                          </li>
+                        )}
+                        {ziinaReady(store) && (
+                          <li className="flex items-center gap-3">
+                            <span className="text-accent-ink"><FeatureIcon name="shield" /></span> Secure card payment
+                          </li>
+                        )}
                         <li className="flex items-center gap-3">
-                          <span className="text-accent-ink"><FeatureIcon name="cash" /></span> Cash on delivery
+                          <span className="text-accent-ink"><FeatureIcon name="truck" /></span> Delivery nationwide
                         </li>
-                      )}
-                      {ziinaReady(store) && (
-                        <li className="flex items-center gap-3">
-                          <span className="text-accent-ink"><FeatureIcon name="shield" /></span> Secure card payment
-                        </li>
-                      )}
-                      <li className="flex items-center gap-3">
-                        <span className="text-accent-ink"><FeatureIcon name="truck" /></span> Delivery nationwide
-                      </li>
-                      {whatsapp && (
-                        <li className="flex items-center gap-3">
-                          <span className="text-accent-ink"><FeatureIcon name="chat" /></span>
-                          <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center text-muted transition hover:text-fg">
-                            Chat on WhatsApp
-                          </a>
-                        </li>
-                      )}
-                    </ul>
+                        {whatsapp && (
+                          <li className="flex items-center gap-3">
+                            <span className="text-accent-ink"><FeatureIcon name="chat" /></span>
+                            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center text-muted transition hover:text-fg">
+                              Chat on WhatsApp
+                            </a>
+                          </li>
+                        )}
+                      </ul>
+                    </div>
                   </div>
-                </div>
-                <div className="border-t border-line">
-                  {/* Extra bottom room on small screens so the WhatsApp bubble never covers this row. */}
-                  <div
-                    className={`container-store flex flex-col gap-2 pt-6 text-xs text-muted sm:flex-row sm:justify-between ${whatsapp ? 'pb-24 lg:pb-6' : 'pb-6'}`}
-                  >
-                    <p>
-                      © {new Date().getFullYear()} {store.name}. All rights reserved.
-                    </p>
-                    <p>Prices in {store.currency}</p>
+                  <div className="border-t border-line">
+                    {/* Extra bottom room on small screens so the WhatsApp bubble never covers this row. */}
+                    <div
+                      className={`container-store flex flex-col gap-2 pt-6 text-xs text-muted sm:flex-row sm:justify-between ${whatsapp ? 'pb-24 lg:pb-6' : 'pb-6'}`}
+                    >
+                      <p>
+                        © {new Date().getFullYear()} {store.name}. All rights reserved.
+                      </p>
+                      <p>Prices in {store.currency}</p>
+                    </div>
                   </div>
-                </div>
-              </footer>
+                </footer>
+              )}
             </CheckoutChrome>
 
             <CartDrawer />

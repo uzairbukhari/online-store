@@ -18,7 +18,27 @@ export const FONTS = [
   'Playfair Display',
   'Bodoni Moda',
   'Cormorant Garamond',
+  'Switzer',
 ] as const
+
+// Fonts that Google does not carry come from Fontshare instead.
+const FONTSHARE: Record<string, string> = { Switzer: 'switzer' }
+
+// Stylesheets that load the given fonts, one per provider. Google rejects the whole request over one
+// family it does not know, so each font has to go to the right place.
+export const fontHrefs = (fonts: readonly string[], weights = [400, 500, 600, 700]): string[] => {
+  const families = [...new Set(fonts)]
+  const google = families.filter((font) => !Object.hasOwn(FONTSHARE, font))
+  const fontshare = families.filter((font) => Object.hasOwn(FONTSHARE, font))
+  return [
+    ...(google.length
+      ? [`https://fonts.googleapis.com/css2?${google.map((font) => `family=${font.replace(/ /g, '+')}:wght@${weights.join(';')}`).join('&')}&display=swap`]
+      : []),
+    ...(fontshare.length
+      ? [`https://api.fontshare.com/v2/css?${fontshare.map((font) => `f[]=${FONTSHARE[font]}@${weights.join(',')}`).join('&')}&display=swap`]
+      : []),
+  ]
+}
 
 export const FONT_OPTIONS = FONTS.map((font) => ({ label: font, value: font }))
 
@@ -34,7 +54,7 @@ const options = <T extends string>(entries: Record<T, string>) =>
   (Object.entries(entries) as [T, string][]).map(([value, label]) => ({ label, value }))
 
 export const SURFACES = { solid: 'Solid', glass: 'Glass' } as const
-export const HEADER_STYLES = { solid: 'Solid bar', floating: 'Floating pill', minimal: 'Minimal' } as const
+export const HEADER_STYLES = { solid: 'Solid bar', floating: 'Floating pill', minimal: 'Minimal', overlay: 'See-through' } as const
 export const BUTTON_STYLES = { solid: 'Solid', gradient: 'Gradient', outline: 'Outline' } as const
 export const CARD_STYLES = { minimal: 'Minimal', lift: 'Lift', glass: 'Glass' } as const
 export const MOTIONS = { none: 'None', subtle: 'Subtle', rich: 'Rich' } as const
@@ -120,6 +140,29 @@ export const PRESETS = {
       { name: 'Silver', primaryColor: '#e5e7eb', accentColor: '#a5b4fc', backgroundColor: '#0b0c10', textColor: '#f4f4f5' },
     ],
   },
+  studio: {
+    label: 'Studio',
+    description: 'Pure black, full-screen photo, big capitals, moving gallery',
+    values: {
+      primaryColor: '#ffffff',
+      accentColor: '#ffffff',
+      backgroundColor: '#000000',
+      textColor: '#ffffff',
+      headingFont: 'Switzer',
+      bodyFont: 'Switzer',
+      radius: 'sm',
+      surface: 'solid',
+      headerStyle: 'overlay',
+      buttonStyle: 'solid',
+      cardStyle: 'minimal',
+      motion: 'rich',
+    },
+    palettes: [
+      { name: 'Black', primaryColor: '#ffffff', accentColor: '#ffffff', backgroundColor: '#000000', textColor: '#ffffff' },
+      { name: 'Black and gold', primaryColor: '#e3bf7a', accentColor: '#e3bf7a', backgroundColor: '#000000', textColor: '#ffffff' },
+      { name: 'Ivory', primaryColor: '#111111', accentColor: '#111111', backgroundColor: '#f4f1ea', textColor: '#111111' },
+    ],
+  },
   editorial: {
     label: 'Editorial',
     description: 'Bold oversized type, hairlines, high contrast',
@@ -169,6 +212,10 @@ export const PRESETS = {
 } satisfies Record<string, Preset>
 
 export type PresetName = keyof typeof PRESETS
+
+// What a new store starts with. Stores saved before presets existed still count as classic, see presetOf.
+export const DEFAULT_PRESET: PresetName = 'studio'
+
 export const PRESET_OPTIONS = (Object.entries(PRESETS) as [PresetName, Preset][]).map(([value, preset]) => ({
   label: preset.label,
   value,
@@ -185,6 +232,9 @@ const fontStack = (font: unknown, fallback: string) =>
 
 // The theme fields as stored on a tenant (or as live form values in the admin).
 export type ThemeInput = Partial<Record<keyof ThemeValues | 'preset', unknown>>
+
+// Holds the preset picked in Live Preview until the store is saved.
+export const PREVIEW_PRESET_COOKIE = 'preview-preset'
 
 export const presetOf = (theme: ThemeInput): PresetName => pick(theme.preset, PRESETS, 'classic')
 
@@ -283,9 +333,7 @@ export const themeAttrs = (theme: ThemeInput) => {
   }
 }
 
-export const googleFontsHref = (theme: ThemeInput | Tenant): string => {
+export const themeFontHrefs = (theme: ThemeInput | Tenant): string[] => {
   const t = resolveTheme(theme as ThemeInput)
-  const families = [...new Set([t.headingFont, t.bodyFont])]
-  const query = families.map((family) => `family=${family.replace(/ /g, '+')}:wght@400;500;600;700`).join('&')
-  return `https://fonts.googleapis.com/css2?${query}&display=swap`
+  return fontHrefs([t.headingFont, t.bodyFont])
 }

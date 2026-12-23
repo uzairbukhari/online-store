@@ -8,6 +8,7 @@ import { cache } from 'react'
 import config from '@payload-config'
 import type { Category, Product, Tenant } from '@/payload-types'
 import { canEditStore, resolveTenantByHost } from './tenant'
+import { presetOf, PREVIEW_PRESET_COOKIE } from './theme'
 
 export const getPayloadClient = cache(async () => getPayload({ config }))
 
@@ -23,7 +24,10 @@ const getPreviewStore = cache(async (): Promise<Tenant | null> => {
   const { user } = await payload.auth({ headers: await headers() })
   if (!user) return null
   const { docs } = await payload.find({ collection: 'tenants', where: { slug: { equals: slug } }, limit: 1, depth: 1 })
-  return docs[0] && canEditStore(user, docs[0].id) ? docs[0] : null
+  if (!docs[0] || !canEditStore(user, docs[0].id)) return null
+  // A preset picked in the Design tab but not saved yet.
+  const picked = (await cookies()).get(PREVIEW_PRESET_COOKIE)?.value
+  return picked ? { ...docs[0], preset: presetOf({ preset: picked }) } : docs[0]
 })
 
 export const isPreview = cache(async () => Boolean(await getPreviewStore()))
@@ -141,6 +145,34 @@ export const getShopFacets = async (tenantId: number, query: Omit<ProductQuery, 
     hasSale: docs.some((product) => typeof product.compareAtPrice === 'number'),
   }
 }
+
+export type CategoryFacts = { count: number; from: number; off: number; pieces: string[] }
+
+// What each category holds right now, so rows and counters never go stale.
+export const getCatalogFacts = cache(async (tenantId: number) => {
+  const payload = await getPayloadClient()
+  const { docs } = await payload.find({
+    collection: 'products',
+    where: productWhere(tenantId, {}),
+    select: { title: true, price: true, compareAtPrice: true, category: true },
+    sort: '-createdAt',
+    limit: 1000,
+    pagination: false,
+    depth: 0,
+  })
+  const byCategory = new Map<number, CategoryFacts>()
+  for (const { title, price, compareAtPrice, category } of docs) {
+    const id = typeof category === 'object' ? category?.id : category
+    if (!id) continue
+    const facts = byCategory.get(id) ?? { count: 0, from: price, off: 0, pieces: [] }
+    facts.count++
+    facts.from = Math.min(facts.from, price)
+    if (compareAtPrice && compareAtPrice > price) facts.off = Math.max(facts.off, Math.round((1 - price / compareAtPrice) * 100))
+    if (facts.pieces.length < 3 && !facts.pieces.includes(title.trim())) facts.pieces.push(title.trim())
+    byCategory.set(id, facts)
+  }
+  return { count: docs.length, from: docs.length ? Math.min(...docs.map(({ price }) => price)) : null, byCategory }
+})
 
 // Same category first, then the newest from the rest of the store.
 export const getRelatedProducts = async (tenantId: number, product: Product, limit = 4): Promise<Product[]> => {
