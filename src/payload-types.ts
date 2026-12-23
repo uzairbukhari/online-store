@@ -633,6 +633,9 @@ export interface BannerBlock {
  */
 export interface FeaturesBlock {
   heading?: string | null;
+  /**
+   * Store settings such as {{free_shipping}}, {{shipping_fee}} and {{cod_fee}} can be used in both lines.
+   */
   items?:
     | {
         icon?: ('truck' | 'cash' | 'return' | 'star' | 'shield' | 'sparkle' | 'heart' | 'chat') | null;
@@ -653,6 +656,19 @@ export interface CategoryListBlock {
   heading?: string | null;
   intro?: string | null;
   layout?: ('tiles' | 'list') | null;
+  /**
+   * Up to four categories as tall photos, each with its own name if you like. Leave empty to show every category.
+   */
+  picks?:
+    | {
+        category: number | Category;
+        /**
+         * Empty uses the category name
+         */
+        label?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   id?: string | null;
   blockName?: string | null;
   blockType: 'categoryList';
@@ -1227,6 +1243,13 @@ export interface CategoryListBlockSelect<T extends boolean = true> {
   heading?: T;
   intro?: T;
   layout?: T;
+  picks?:
+    | T
+    | {
+        category?: T;
+        label?: T;
+        id?: T;
+      };
   id?: T;
   blockName?: T;
 }

@@ -105,6 +105,26 @@ export const CategoryListBlock: Block = {
         { label: 'Numbered list', value: 'list' },
       ],
     },
+    {
+      name: 'picks',
+      label: 'Only show these',
+      type: 'array',
+      maxRows: 4,
+      labels: { singular: 'Category', plural: 'Categories' },
+      admin: {
+        description: 'Up to four categories as tall photos, each with its own name if you like. Leave empty to show every category.',
+        condition: (_, siblingData) => siblingData?.layout !== 'list',
+      },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            { name: 'category', type: 'relationship', relationTo: 'categories', required: true },
+            { name: 'label', label: 'Name on the photo', type: 'text', admin: { description: 'Empty uses the category name' } },
+          ],
+        },
+      ],
+    },
   ],
 }
 
@@ -176,6 +196,7 @@ export const FeaturesBlock: Block = {
       type: 'array',
       minRows: 1,
       maxRows: 4,
+      admin: { description: 'Store settings such as {{free_shipping}}, {{shipping_fee}} and {{cod_fee}} can be used in both lines.' },
       fields: [
         {
           type: 'row',
