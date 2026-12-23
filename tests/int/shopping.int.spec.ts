@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { MAX_QTY, maxQuantity, reconcileCart, type CartItem } from '@/lib/cart'
 import { checkField, checkForm } from '@/lib/checkoutForm'
 import { countFilters, parseShopParams } from '@/lib/shopQuery'
-import { getCatalogFacts, getProducts, getShopFacets, matchOptions } from '@/lib/store'
+import { getCatalogFacts, getCategories, getProducts, getShopFacets, matchOptions } from '@/lib/store'
 import { contrast, readableAccent } from '@/lib/theme'
 import type { Product, Tenant } from '@/payload-types'
 import { getTestPayload, unique } from './helpers'
@@ -148,5 +148,16 @@ describe('catalog facts', () => {
     expect(facts.from).toBe(30)
     expect(facts.byCategory.size).toBe(1)
     expect(facts.byCategory.get(category.id)).toMatchObject({ count: 2, from: 50, off: 20 })
+  })
+})
+
+// Browsers drop a space at the end of a link, which used to open "Shop all" instead of the collection.
+describe('category addresses with stray spaces', () => {
+  it('are linked and looked up without them', async () => {
+    const payload = await getTestPayload()
+    const store = (await payload.create({ collection: 'tenants', data: { name: 'Spaces', slug: unique('spaces'), currency: 'AED' } })) as Tenant
+    await payload.create({ collection: 'categories', data: { title: 'Lawn', slug: 'Lawn Collection ', tenant: store.id } })
+    expect((await getCategories(store.id))[0].slug).toBe('Lawn Collection')
+    expect(parseShopParams({ category: 'Lawn Collection ' }).category).toBe('Lawn Collection')
   })
 })

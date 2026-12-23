@@ -57,7 +57,8 @@ export const getCategories = cache(async (tenantId: number): Promise<Category[]>
     limit: 100,
     depth: 1,
   })
-  return docs
+  // Browsers drop a space at the end of a link, so an address saved with one would never match.
+  return docs.map((category) => ({ ...category, slug: category.slug?.trim() }))
 })
 
 export type ProductFilters = {
