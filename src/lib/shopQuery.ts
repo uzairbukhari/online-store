@@ -33,7 +33,7 @@ export const parseShopParams = (params: ShopParams) => {
     maxPrice: amount(params.max),
   }
   return {
-    category: one(params.category),
+    category: one(params.category)?.trim(),
     search: one(params.q)?.trim().slice(0, 100) || undefined,
     sort: (sort && Object.hasOwn(SORTS, sort) ? sort : 'new') as SortKey,
     page: Math.max(1, Math.floor(Number(one(params.page))) || 1),
