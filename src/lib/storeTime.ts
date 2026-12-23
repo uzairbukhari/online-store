@@ -33,3 +33,8 @@ export const lastDays = (count: number, now: Date, zone: string): string[] => {
   const today = new Date(`${dayKey(now, zone)}T00:00:00Z`).getTime()
   return Array.from({ length: count }, (_, index) => new Date(today - (count - 1 - index) * DAY).toISOString().slice(0, 10))
 }
+
+const PLACES: Record<string, string> = { AED: 'UAE', SAR: 'Riyadh', QAR: 'Doha', KWD: 'Kuwait', BHD: 'Bahrain', OMR: 'Muscat', PKR: 'Pakistan', INR: 'India', BDT: 'Dhaka', GBP: 'London' }
+
+// A short name for where that clock is, e.g. "03:36:02 PM UAE". Empty where a currency covers many zones.
+export const placeFor = (currency: string | null | undefined) => PLACES[currency ?? ''] ?? ''

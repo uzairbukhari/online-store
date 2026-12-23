@@ -1,23 +1,32 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import type { CSSProperties } from 'react'
 
 import { mediaOf } from '@/lib/media'
 import { safeHref } from '@/lib/social'
 import { getHomeReviews, getStoreSummary } from '@/lib/reviews'
-import { getCategories, getProducts } from '@/lib/store'
-import type { Page, Tenant } from '@/payload-types'
+import { formatMoney } from '@/lib/money'
+import { getCatalogFacts, getCategories, getProducts } from '@/lib/store'
+import { presetOf } from '@/lib/theme'
+import type { Category, Page, Tenant } from '@/payload-types'
 import { FeatureIcon } from './FeatureIcon'
 import { ProductGrid } from './shop/ProductCard'
 import { ReviewCard } from './ReviewCard'
 import { ReviewSpotlight } from './ReviewSpotlight'
 import { Stars } from './Stars'
+import { Gallery } from './studio/Gallery'
+import { GalleryCard } from './studio/GalleryCard'
+import { SectionHead } from './studio/SectionHead'
+import { StudioHero } from './studio/StudioHero'
 import { fillTokens, Prose, storeTokens } from './Prose'
 
 type Block = NonNullable<Page['layout']>[number]
 
 async function BlockView({ block, store }: { block: Block; store: Tenant }) {
+  const studio = presetOf(store) === 'studio'
   switch (block.blockType) {
     case 'hero': {
+      if (studio && block.layout !== 'split') return <StudioHero block={block} store={store} />
       const image = mediaOf(block.image)
       const centered = block.align === 'center'
       const lightText = block.layout !== 'split' && Boolean(image?.url) && block.overlay !== 'fade'
@@ -141,9 +150,12 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
     case 'categoryList': {
       const categories = await getCategories(store.id)
       if (!categories.length) return null
+      if (block.layout === 'list') return <CategoryRows heading={block.heading} intro={block.intro} categories={categories} store={store} />
       return (
         <section className="container-store py-16">
-          {block.heading && <h2 className="section-title reveal mb-6 sm:mb-8">{block.heading}</h2>}
+          <div className="mb-6 empty:hidden sm:mb-8">
+            <SectionHead heading={block.heading} intro={block.intro} />
+          </div>
           <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${categories.length > 5 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
             {categories.map((category, index) => {
               const image = mediaOf(category.image)
@@ -190,15 +202,36 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
       })
       // A "featured only" section stays hidden until the store marks something as featured.
       if (block.featuredOnly && !docs.length) return null
+      const href = category ? `/products?category=${category.slug}` : '/products'
+      const head = <SectionHead heading={block.heading} intro={block.intro} action={{ label: 'View all', href }} />
+      if (block.layout === 'carousel' && docs.length) {
+        return (
+          <section className="py-16">
+            <div className="container-store mb-6 empty:hidden sm:mb-10">{head}</div>
+            <Gallery label={block.heading || 'Products'}>
+              {docs.map((product) => (
+                <GalleryCard key={product.id} product={product} store={store} />
+              ))}
+            </Gallery>
+          </section>
+        )
+      }
       return (
         <section className="container-store py-16">
-          {block.heading && (
-            <div className="reveal mb-8 flex items-end justify-between gap-4">
-              <h2 className="section-title">{block.heading}</h2>
-              <Link href={category ? `/products?category=${category.slug}` : '/products'} className="link shrink-0 py-2 text-sm font-medium">
-                View all
-              </Link>
-            </div>
+          {studio ? (
+            <div className="mb-8 empty:hidden sm:mb-10">{head}</div>
+          ) : (
+            block.heading && (
+              <div className="reveal mb-8 flex items-end justify-between gap-4">
+                <div>
+                  <h2 className="section-title">{block.heading}</h2>
+                  {block.intro && <p className="mt-2 max-w-md text-muted">{block.intro}</p>}
+                </div>
+                <Link href={href} className="link shrink-0 py-2 text-sm font-medium">
+                  View all
+                </Link>
+              </div>
+            )
           )}
           <ProductGrid products={docs} store={store} columns={block.columns} />
         </section>
@@ -272,12 +305,44 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
       if (!reviews.length && !legacy.length) return null
       const summary = block.showSummary !== false && reviews.length ? await getStoreSummary(store.id) : null
       const layout = block.layout ?? 'cards'
+      if (studio && layout !== 'spotlight') {
+        const quotes = reviews.length
+          ? reviews.map((review) => ({
+              key: review.id,
+              name: review.customerName,
+              body: review.body,
+              rating: review.rating as number | null,
+              photo: mediaOf(review.photos?.[0])?.url,
+            }))
+          : legacy.map((item, index) => ({ key: item.id ?? index, name: item.name, body: item.quote, rating: null, photo: null }))
+        return (
+          <section className="container-store py-16">
+            <SectionHead
+              heading={block.heading}
+              intro={block.intro || (summary?.count ? `${summary.average.toFixed(1)} out of 5 from ${summary.count} review${summary.count === 1 ? '' : 's'}` : null)}
+            />
+            <ul className="mt-12 grid gap-x-10 gap-y-12 md:grid-cols-3">
+              {quotes.map((quote) => (
+                <li key={quote.key} className="reveal">
+                  <figure>
+                    {quote.photo && <Image src={quote.photo} alt="" width={64} height={64} className="mb-4 size-14 rounded-store object-cover" />}
+                    <figcaption className="font-semibold uppercase">{quote.name}</figcaption>
+                    {quote.rating && <span className="sr-only">{quote.rating} out of 5 stars</span>}
+                    <blockquote className="mt-3 font-medium leading-relaxed text-muted">&ldquo;{quote.body}&rdquo;</blockquote>
+                  </figure>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
       return (
         <section className="bg-tint">
           <div className="container-store py-16 lg:py-24">
             <div className="mb-10 flex flex-col items-center gap-3 text-center">
               {block.eyebrow && <p className="eyebrow">{block.eyebrow}</p>}
               {block.heading && <h2 className="section-title reveal">{block.heading}</h2>}
+              {block.intro && <p className="max-w-md text-muted">{block.intro}</p>}
               {summary && summary.count > 0 && (
                 <p className="flex items-center gap-3 text-sm">
                   <Stars rating={summary.average} />
@@ -338,9 +403,108 @@ async function BlockView({ block, store }: { block: Block; store: Tenant }) {
           <Prose body={block.body} store={store} />
         </section>
       )
+    case 'statement': {
+      const words = fillTokens(block.text, storeTokens(store)).trim().split(/\s+/)
+      return (
+        <section className="container-store py-20 lg:py-28">
+          <p className="statement mx-auto max-w-3xl text-[clamp(1.375rem,1.1rem+1.2vw,1.875rem)] leading-[1.27]">
+            {words.map((word, index) => (
+              // Each word lights up a little later than the one before it.
+              <span key={index} style={{ '--word': index / words.length } as CSSProperties}>
+                {word}{' '}
+              </span>
+            ))}
+          </p>
+        </section>
+      )
+    }
+    case 'stats': {
+      if (!block.items?.length) return null
+      const facts = await getCatalogFacts(store.id)
+      const tokens = {
+        ...storeTokens(store),
+        pieces: String(facts.count),
+        collections: String(facts.byCategory.size),
+        from_price: facts.from === null ? '' : formatMoney(facts.from, store.currency, store.locale ?? undefined),
+      }
+      // A number the store does not have (no free delivery, say) leaves its spot out instead of showing blank.
+      const items = block.items.map((item) => ({ ...item, value: fillTokens(item.value, tokens).trim() })).filter(({ value }) => value)
+      if (!items.length) return null
+      return (
+        <section className="container-store py-12">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-10 lg:flex lg:justify-between">
+            {items.map((item, index) => (
+              <div key={item.id ?? index} className="reveal flex flex-col-reverse gap-1">
+                <dt className="font-medium text-muted">{fillTokens(item.label, tokens)}</dt>
+                <dd className="num text-[1.625rem] font-semibold leading-tight sm:text-3xl">{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )
+    }
+    case 'faq':
+      if (!block.items?.length) return null
+      return (
+        <section className="container-store grid items-start gap-8 py-16 lg:grid-cols-2 lg:gap-16">
+          <SectionHead heading={block.heading} intro={block.intro} />
+          <div>
+            {block.items.map((item, index) => (
+              <details key={item.id ?? index} className="accordion">
+                <summary>{item.question}</summary>
+                <div className="max-w-prose pb-6 leading-relaxed text-muted">
+                  <Prose body={item.answer} store={store} />
+                </div>
+              </details>
+            ))}
+          </div>
+        </section>
+      )
     default:
       return null
   }
+}
+
+type RowsProps = { heading?: string | null; intro?: string | null; categories: Category[]; store: Tenant }
+
+// Categories as numbered lines with what is in them right now. Empty ones are left out.
+async function CategoryRows({ heading, intro, categories, store }: RowsProps) {
+  const { byCategory } = await getCatalogFacts(store.id)
+  const rows = categories.flatMap((category) => {
+    const facts = byCategory.get(category.id)
+    return facts ? [{ category, facts }] : []
+  })
+  if (!rows.length) return null
+  return (
+    <section className="container-store py-16">
+      <SectionHead heading={heading} intro={intro} action={{ label: 'Shop all', href: '/products' }} />
+      <ol className="mt-8 lg:mt-12">
+        {rows.map(({ category, facts }, index) => {
+          const image = mediaOf(category.image)
+          return (
+            <li key={category.id} className="reveal border-b border-line">
+              <Link href={`/products?category=${category.slug}`} className="category-row group">
+                <span className="num text-xl font-semibold uppercase leading-tight sm:text-[1.375rem]">
+                  {index + 1}. {category.title}
+                </span>
+                <span className="flex flex-wrap gap-x-8 gap-y-2 text-sm font-semibold uppercase">
+                  <span className="num">
+                    {facts.count} {facts.count === 1 ? 'piece' : 'pieces'}
+                  </span>
+                  <span className="num">From {formatMoney(facts.from, store.currency, store.locale ?? undefined)}</span>
+                  {facts.off > 0 && <span className="num">Up to {facts.off}% off</span>}
+                </span>
+                <span className="line-clamp-4 font-medium leading-relaxed text-muted">{category.description || facts.pieces.join(', ')}</span>
+                <span className="category-row-photo">
+                  {image?.url && <Image src={image.sizes?.card?.url || image.url} alt="" fill sizes="120px" className="object-cover" />}
+                </span>
+              </Link>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
 }
 
 // Tile sizes that always fill the grid: up to five categories get one large lead tile, more than

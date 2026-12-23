@@ -1,7 +1,9 @@
 import { validateHref } from '@/lib/social'
-import type { Block } from 'payload'
+import type { Block, Field } from 'payload'
 
 const options = (values: string[]) => values.map((value) => ({ label: value[0].toUpperCase() + value.slice(1), value }))
+
+const intro = { name: 'intro', label: 'Line under the heading', type: 'textarea' } as const satisfies Field
 
 export const HeroBlock: Block = {
   slug: 'hero',
@@ -34,7 +36,13 @@ export const HeroBlock: Block = {
           ],
           admin: { description: 'Keeps text readable over a full-width image' },
         },
-        { name: 'align', type: 'select', defaultValue: 'left', options: options(['left', 'center']) },
+        {
+          name: 'align',
+          type: 'select',
+          defaultValue: 'left',
+          options: options(['left', 'center']),
+          admin: { description: 'Stores on the Studio look always center it' },
+        },
       ],
     },
     {
@@ -54,10 +62,20 @@ export const ProductGridBlock: Block = {
   interfaceName: 'ProductGridBlock',
   fields: [
     { name: 'heading', type: 'text' },
+    intro,
     { name: 'category', type: 'relationship', relationTo: 'categories' },
     {
       type: 'row',
       fields: [
+        {
+          name: 'layout',
+          type: 'select',
+          defaultValue: 'grid',
+          options: [
+            { label: 'Grid', value: 'grid' },
+            { label: 'Moving gallery', value: 'carousel' },
+          ],
+        },
         { name: 'featuredOnly', type: 'checkbox', defaultValue: false },
         { name: 'limit', type: 'number', defaultValue: 8, min: 1, max: 48 },
         {
@@ -65,6 +83,7 @@ export const ProductGridBlock: Block = {
           type: 'select',
           defaultValue: '4',
           options: ['2', '3', '4'].map((value) => ({ label: value, value })),
+          admin: { condition: (_, block) => block?.layout !== 'carousel' },
         },
       ],
     },
@@ -74,7 +93,19 @@ export const ProductGridBlock: Block = {
 export const CategoryListBlock: Block = {
   slug: 'categoryList',
   interfaceName: 'CategoryListBlock',
-  fields: [{ name: 'heading', type: 'text', defaultValue: 'Shop by category' }],
+  fields: [
+    { name: 'heading', type: 'text', defaultValue: 'Shop by category' },
+    intro,
+    {
+      name: 'layout',
+      type: 'select',
+      defaultValue: 'tiles',
+      options: [
+        { label: 'Photo tiles', value: 'tiles' },
+        { label: 'Numbered list', value: 'list' },
+      ],
+    },
+  ],
 }
 
 export const BannerBlock: Block = {
@@ -166,6 +197,7 @@ export const TestimonialsBlock: Block = {
   fields: [
     { name: 'eyebrow', type: 'text', admin: { description: 'Small label above the title, e.g. "Reviews"' } },
     { name: 'heading', type: 'text', defaultValue: 'Loved by our customers' },
+    intro,
     {
       type: 'row',
       fields: [
@@ -216,6 +248,68 @@ export const TestimonialsBlock: Block = {
   ],
 }
 
+export const StatementBlock: Block = {
+  slug: 'statement',
+  interfaceName: 'StatementBlock',
+  labels: { singular: 'Statement', plural: 'Statements' },
+  fields: [
+    {
+      name: 'text',
+      type: 'textarea',
+      required: true,
+      admin: { description: 'A few large sentences about the store. The words light up as shoppers scroll.' },
+    },
+  ],
+}
+
+export const StatsBlock: Block = {
+  slug: 'stats',
+  interfaceName: 'StatsBlock',
+  labels: { singular: 'Key numbers', plural: 'Key numbers' },
+  fields: [
+    {
+      name: 'items',
+      type: 'array',
+      minRows: 1,
+      maxRows: 4,
+      admin: {
+        description:
+          'Write {{pieces}}, {{collections}}, {{from_price}} or {{free_shipping}} to show the store\'s real, current number.',
+      },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            { name: 'value', type: 'text', required: true },
+            { name: 'label', type: 'text', required: true },
+          ],
+        },
+      ],
+    },
+  ],
+}
+
+export const FaqBlock: Block = {
+  slug: 'faq',
+  interfaceName: 'FaqBlock',
+  labels: { singular: 'Questions and answers', plural: 'Questions and answers' },
+  fields: [
+    { name: 'heading', type: 'text', defaultValue: 'Questions' },
+    intro,
+    {
+      name: 'items',
+      type: 'array',
+      minRows: 1,
+      maxRows: 12,
+      admin: { description: 'Store settings such as {{free_shipping}}, {{shipping_fee}} and {{email}} can be used in answers.' },
+      fields: [
+        { name: 'question', type: 'text', required: true },
+        { name: 'answer', type: 'textarea', required: true },
+      ],
+    },
+  ],
+}
+
 export const pageBlocks: Block[] = [
   HeroBlock,
   BannerBlock,
@@ -225,4 +319,7 @@ export const pageBlocks: Block[] = [
   PromoBlock,
   TestimonialsBlock,
   TextBlock,
+  StatementBlock,
+  StatsBlock,
+  FaqBlock,
 ]

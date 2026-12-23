@@ -3,8 +3,21 @@
 import { Icon } from '../ui/Sheet'
 import { useCart } from './CartProvider'
 
-export function CartLink() {
+// `label` swaps the icon for a word and a count, for headers that are all text.
+export function CartLink({ label }: { label?: string }) {
   const { count, ready, open } = useCart()
+  if (label) {
+    return (
+      <button type="button" onClick={open} className="nav-word" aria-label={`${label}, ${count} ${count === 1 ? 'item' : 'items'}`} aria-haspopup="dialog">
+        {label}
+        {ready && count > 0 && (
+          <span key={count} className="pop num ml-1 inline-block">
+            ({count})
+          </span>
+        )}
+      </button>
+    )
+  }
   return (
     <button type="button" onClick={open} className="icon-btn relative" aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`} aria-haspopup="dialog">
       <Icon name="bag" size={22} />

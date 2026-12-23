@@ -123,7 +123,7 @@ describe('new store', () => {
   it('fills in an address and drops repeated or empty categories', () => {
     const { input, errors } = parseNewStore({ name: ' Shoes by Emaan ', categories: ['Heels', 'heels', ' ', 4], palette: 99, preset: 'toString', country: 'constructor' })
     expect(errors).toEqual({})
-    expect(input).toMatchObject({ name: 'Shoes by Emaan', slug: 'shoes-by-emaan', categories: ['heels'], palette: null, preset: 'classic', country: 'AE' })
+    expect(input).toMatchObject({ name: 'Shoes by Emaan', slug: 'shoes-by-emaan', categories: ['heels'], palette: null, preset: 'studio', country: 'AE' })
     expect(Object.keys(parseNewStore({ shippingFee: '-1', freeShippingThreshold: 'x' }).errors).sort()).toEqual(['freeShippingThreshold', 'name', 'shippingFee', 'slug'])
   })
 

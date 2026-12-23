@@ -5,7 +5,7 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react'
 
 import { slugify } from '@/hooks/slugify'
 import { COUNTRIES, parseNewStore, type CountryCode, type NewStoreErrors } from '@/lib/newStore'
-import { PRESETS, type Preset, type PresetName, type ThemeValues } from '@/lib/theme'
+import { DEFAULT_PRESET, PRESETS, type Preset, type PresetName, type ThemeValues } from '@/lib/theme'
 import { Thumbnail, useStoreFonts } from '../ThemeStudio'
 import { Icon } from '../ui/Icon'
 
@@ -33,7 +33,7 @@ export function NewStoreForm() {
   const [slug, setSlug] = useState<string | null>(null)
   const [tagline, setTagline] = useState('')
   const [country, setCountry] = useState<CountryCode>('AE')
-  const [preset, setPreset] = useState<PresetName>('classic')
+  const [preset, setPreset] = useState<PresetName>(DEFAULT_PRESET)
   const [palette, setPalette] = useState<number | null>(null)
   const [categories, setCategories] = useState<string[]>([])
   const [draft, setDraft] = useState('')

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 
 import { getPayloadClient, PREVIEW_STORE_COOKIE } from '@/lib/store'
 import { canEditStore, safePreviewPath } from '@/lib/tenant'
+import { PREVIEW_PRESET_COOKIE } from '@/lib/theme'
 
 // Opened by the admin's Live Preview panel. Shows the given store, with draft pages,
 // to a signed-in editor of that store.
@@ -21,5 +22,6 @@ export async function GET(request: Request) {
 
   ;(await draftMode()).enable()
   ;(await cookies()).set(PREVIEW_STORE_COOKIE, store.slug, { httpOnly: true, sameSite: 'lax', path: '/' })
+  ;(await cookies()).delete(PREVIEW_PRESET_COOKIE)
   redirect(path)
 }

@@ -17,7 +17,8 @@ type Result = {
 
 const MAX_RECENT = 5
 
-export function SearchPanel({ categories }: { categories: { title: string; slug?: string | null }[] }) {
+// `label` swaps the icon for a word, for headers that are all text.
+export function SearchPanel({ categories, label }: { categories: { title: string; slug?: string | null }[]; label?: string }) {
   const { slug, currency, locale } = useStore()
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -123,8 +124,8 @@ export function SearchPanel({ categories }: { categories: { title: string; slug?
 
   return (
     <>
-      <button type="button" className="icon-btn" aria-label="Search products" onClick={() => setOpen(true)}>
-        <Icon name="search" size={21} />
+      <button type="button" className={label ? 'nav-word' : 'icon-btn'} aria-label={label ? undefined : 'Search products'} onClick={() => setOpen(true)}>
+        {label ?? <Icon name="search" size={21} />}
       </button>
 
       <Sheet open={open} onClose={close} label="Search" side="top">

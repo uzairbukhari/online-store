@@ -238,6 +238,24 @@ export const Tenants: CollectionConfig = {
                 },
               ],
             },
+            {
+              type: 'collapsible',
+              label: 'Studio look',
+              admin: { condition: (data) => data?.preset === 'studio' },
+              fields: [
+                {
+                  name: 'openingAnimation',
+                  type: 'checkbox',
+                  defaultValue: true,
+                  admin: { description: 'Shows the store name for a second when a shopper first opens the home page.' },
+                },
+                {
+                  name: 'footerHeading',
+                  type: 'text',
+                  admin: { description: 'Large line above the footer button. Leave empty for the standard one.' },
+                },
+              ],
+            },
           ],
         },
         {

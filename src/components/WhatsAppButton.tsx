@@ -16,7 +16,7 @@ export function WhatsAppButton({ href }: { href: string }) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat with us on WhatsApp"
-      className={`no-print group fixed ${lift} right-4 z-40 flex h-14 min-w-14 items-center justify-center rounded-full bg-[#25d366] px-4 text-white shadow-lg shadow-black/15 ring-1 ring-black/5 transition duration-300 hover:-translate-y-0.5 hover:bg-[#1ebe5b] hover:shadow-xl sm:right-5`}
+      className={`whatsapp-bubble no-print group fixed ${lift} right-4 z-40 flex h-14 min-w-14 items-center justify-center rounded-full bg-[#25d366] px-4 text-white shadow-lg shadow-black/15 ring-1 ring-black/5 transition duration-300 hover:-translate-y-0.5 hover:bg-[#1ebe5b] hover:shadow-xl sm:right-5`}
     >
       <SocialIcon platform="whatsapp" size={24} />
       {/* Label slides out on hover (desktop only). */}

@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { MAX_QTY, maxQuantity, reconcileCart, type CartItem } from '@/lib/cart'
 import { checkField, checkForm } from '@/lib/checkoutForm'
 import { countFilters, parseShopParams } from '@/lib/shopQuery'
-import { getProducts, getShopFacets } from '@/lib/store'
+import { getCatalogFacts, getProducts, getShopFacets, matchOptions } from '@/lib/store'
 import { contrast, readableAccent } from '@/lib/theme'
 import type { Product, Tenant } from '@/payload-types'
 import { getTestPayload, unique } from './helpers'
@@ -106,8 +106,17 @@ describe('product search and filters', () => {
   it('never shows drafts or another store', async () => {
     expect(await titles({ search: 'silk' })).toEqual(['Silk dress', 'Silk scarf'])
     const facets = await getShopFacets(store.id, {})
-    expect(facets.sizes.sort()).toEqual(['M', 'S'])
+    expect(facets.sizes.map(({ name }) => name).sort()).toEqual(['M', 'S'])
     expect(facets).toMatchObject({ minPrice: 50, maxPrice: 300, hasSale: true })
+  })
+
+  it('treats different spellings of a size as one choice', async () => {
+    const shop = (await payload.create({ collection: 'tenants', data: { name: 'Shop', slug: unique('shop'), currency: 'AED' } })) as Tenant
+    for (const value of ['Medium', 'medium', 'Medium ']) await add(shop, { sizes: [{ value }] })
+    const { sizes } = await getShopFacets(shop.id, {})
+    expect(sizes.map(({ name }) => name.toLowerCase())).toEqual(['medium'])
+    const { totalDocs } = await getProducts({ tenantId: shop.id, filters: { sizes: matchOptions(['Medium'], sizes) } })
+    expect(totalDocs).toBe(3)
   })
 
   it('combines filters', async () => {
@@ -116,5 +125,28 @@ describe('product search and filters', () => {
     expect(await titles({ filters: { sizes: ['S', 'M'], colors: ['Blue'] } })).toEqual(['Linen dress'])
     expect(await titles({ filters: { minPrice: 100, maxPrice: 200 } })).toEqual(['Linen dress'])
     expect(await titles({ search: 'silk', filters: { sizes: ['M'] } })).toEqual([])
+  })
+})
+
+describe('catalog facts', () => {
+  it('counts only the published pieces of one store', async () => {
+    const payload = await getTestPayload()
+    const make = async (name: string) =>
+      (await payload.create({ collection: 'tenants', data: { name, slug: unique('facts'), currency: 'AED' } })) as Tenant
+    const [store, other] = [await make('Facts'), await make('Other')]
+    const category = await payload.create({ collection: 'categories', data: { title: 'Party', tenant: store.id } })
+    const add = (tenant: Tenant, data: object) =>
+      payload.create({ collection: 'products', data: { title: 'Suit', status: 'published', tenant: tenant.id, ...data } as never })
+    await add(store, { title: 'Maxi', price: 80, compareAtPrice: 100, category: category.id })
+    await add(store, { title: 'Suit', price: 50, category: category.id })
+    await add(store, { title: 'Loose', price: 30 })
+    await add(store, { title: 'Hidden', price: 5, status: 'draft', category: category.id })
+    await add(other, { title: 'Elsewhere', price: 1 })
+
+    const facts = await getCatalogFacts(store.id)
+    expect(facts.count).toBe(3)
+    expect(facts.from).toBe(30)
+    expect(facts.byCategory.size).toBe(1)
+    expect(facts.byCategory.get(category.id)).toMatchObject({ count: 2, from: 50, off: 20 })
   })
 })

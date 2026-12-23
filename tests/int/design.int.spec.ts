@@ -1,9 +1,11 @@
 import type { Payload } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { splitTitle } from '@/components/studio/StudioHero'
+import { cropPosition } from '@/lib/media'
 import { safeHref, safeUrl, socialLinks, whatsappDigits, whatsappLink } from '@/lib/social'
 import { canEditStore, safePreviewPath } from '@/lib/tenant'
-import { PRESETS, resolveTheme, themeAttrs, themeStyle } from '@/lib/theme'
+import { contrast, fontHrefs, FONTS, HEADER_STYLES, PRESETS, resolveTheme, themeAttrs, themeStyle } from '@/lib/theme'
 import type { Tenant } from '@/payload-types'
 import { getTestPayload, unique } from './helpers'
 
@@ -103,5 +105,36 @@ describe('preview', () => {
       overrideAccess: false,
     })
     expect(publicRead.totalDocs).toBe(0)
+  })
+})
+
+describe('studio look', () => {
+  it('loads each font from the provider that has it', () => {
+    expect(fontHrefs(['Switzer', 'Switzer'])).toEqual(['https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700&display=swap'])
+    const both = fontHrefs(['Inter', 'Switzer'])
+    expect(both).toHaveLength(2)
+    expect(both[0]).toContain('fonts.googleapis.com')
+    expect(both[0]).not.toContain('Switzer')
+  })
+
+  it('keeps every preset inside the choices the settings offer', () => {
+    for (const { values, palettes } of Object.values(PRESETS)) {
+      expect(FONTS).toContain(values.headingFont)
+      expect(FONTS).toContain(values.bodyFont)
+      expect(Object.keys(HEADER_STYLES)).toContain(values.headerStyle)
+      for (const palette of palettes) expect(contrast(palette.textColor, palette.backgroundColor)).toBeGreaterThan(7)
+    }
+  })
+
+  it('splits a title into a bright and a dim part', () => {
+    expect(splitTitle('Libaas By Emaan')).toEqual(['Libaas', 'By Emaan'])
+    expect(splitTitle('Libaas For Every Women')).toEqual(['Libaas For', 'Every Women'])
+    expect(splitTitle('  Libaas ')).toEqual(['Libaas', ''])
+  })
+
+  it('holds tall photos near the face unless a focal point was picked', () => {
+    expect(cropPosition({ width: 1200, height: 1500, focalX: 50, focalY: 50 })).toBe('50% 12%')
+    expect(cropPosition({ width: 1200, height: 1500, focalX: 40, focalY: 34 })).toBe('40% 34%')
+    expect(cropPosition({ width: 1920, height: 1080, focalX: null, focalY: null })).toBe('50% 50%')
   })
 })

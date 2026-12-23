@@ -4,7 +4,7 @@ import { RefreshRouteOnSave, useLivePreview } from '@payloadcms/live-preview-rea
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
-import { googleFontsHref, themeAttrs, themeStyle, type ThemeInput } from '@/lib/theme'
+import { presetOf, PREVIEW_PRESET_COOKIE, themeAttrs, themeFontHrefs, themeStyle, type ThemeInput } from '@/lib/theme'
 
 // Rendered only in draft mode, inside the admin's Live Preview iframe.
 // Theme edits restyle the page on every keystroke; other edits re-render the route after autosave/save.
@@ -38,6 +38,7 @@ export function PreviewBridge({ theme }: { theme: ThemeInput }) {
 const themeAsSent: NonNullable<Parameters<typeof useLivePreview>[0]['requestHandler']> = async ({ data }) => Response.json(data.data)
 
 function LiveTheme({ theme, serverURL }: { theme: ThemeInput; serverURL: string }) {
+  const router = useRouter()
   const { data } = useLivePreview<ThemeInput>({ initialData: theme, serverURL, depth: 0, requestHandler: themeAsSent })
 
   useEffect(() => {
@@ -50,14 +51,24 @@ function LiveTheme({ theme, serverURL }: { theme: ThemeInput; serverURL: string 
     }
     for (const [key, value] of Object.entries(themeAttrs(data))) body.setAttribute(key, value)
 
-    const id = 'preview-fonts'
-    const link = (document.getElementById(id) as HTMLLinkElement | null) ?? document.createElement('link')
-    link.id = id
-    link.rel = 'stylesheet'
-    const href = googleFontsHref(data)
-    if (link.href !== href) link.href = href
-    if (!link.isConnected) document.head.appendChild(link)
+    for (const [index, href] of themeFontHrefs(data).entries()) {
+      const id = `preview-fonts-${index}`
+      const link = (document.getElementById(id) as HTMLLinkElement | null) ?? document.createElement('link')
+      link.id = id
+      link.rel = 'stylesheet'
+      if (link.href !== href) link.href = href
+      if (!link.isConnected) document.head.appendChild(link)
+    }
   }, [data])
+
+  // Studio has its own header, footer and sections, so moving to or from it needs the server to draw the page again.
+  const wanted = data && 'primaryColor' in data ? presetOf(data) : null
+  const drawn = presetOf(theme)
+  useEffect(() => {
+    if (!wanted || wanted === drawn || (wanted !== 'studio' && drawn !== 'studio')) return
+    document.cookie = `${PREVIEW_PRESET_COOKIE}=${wanted}; path=/; samesite=lax`
+    router.refresh()
+  }, [wanted, drawn, router])
 
   return null
 }
