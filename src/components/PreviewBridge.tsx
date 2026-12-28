@@ -4,7 +4,7 @@ import { RefreshRouteOnSave, useLivePreview } from '@payloadcms/live-preview-rea
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
-import { presetOf, PREVIEW_PRESET_COOKIE, themeAttrs, themeFontHrefs, themeStyle, type ThemeInput } from '@/lib/theme'
+import { hasOwnLayout, presetOf, PREVIEW_PRESET_COOKIE, themeAttrs, themeFontHrefs, themeStyle, type ThemeInput } from '@/lib/theme'
 
 // Rendered only in draft mode, inside the admin's Live Preview iframe.
 // Theme edits restyle the page on every keystroke; other edits re-render the route after autosave/save.
@@ -61,11 +61,11 @@ function LiveTheme({ theme, serverURL }: { theme: ThemeInput; serverURL: string 
     }
   }, [data])
 
-  // Studio has its own header, footer and sections, so moving to or from it needs the server to draw the page again.
+  // Some looks have their own header, footer and sections, so moving to or from one needs the server to draw the page again.
   const wanted = data && 'primaryColor' in data ? presetOf(data) : null
   const drawn = presetOf(theme)
   useEffect(() => {
-    if (!wanted || wanted === drawn || (wanted !== 'studio' && drawn !== 'studio')) return
+    if (!wanted || wanted === drawn || (!hasOwnLayout(wanted) && !hasOwnLayout(drawn))) return
     document.cookie = `${PREVIEW_PRESET_COOKIE}=${wanted}; path=/; samesite=lax`
     router.refresh()
   }, [wanted, drawn, router])

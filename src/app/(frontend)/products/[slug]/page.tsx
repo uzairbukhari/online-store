@@ -3,23 +3,24 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
+import { CinemaProduct } from '@/components/cinema/CinemaProduct'
 import { FeatureIcon } from '@/components/FeatureIcon'
 import { AddToCart } from '@/components/product/AddToCart'
 import { ProductColorProvider } from '@/components/product/ProductColor'
 import { ProductGallery } from '@/components/product/ProductGallery'
+import { ProductReviews } from '@/components/product/ProductReviews'
 import { RecentlyViewed } from '@/components/product/RecentlyViewed'
 import { ShareButton } from '@/components/product/ShareButton'
-import { ReviewCard } from '@/components/ReviewCard'
 import { ProductGrid, ProductGridSkeleton } from '@/components/shop/ProductCard'
 import { SocialIcon } from '@/components/SocialIcons'
 import { Stars } from '@/components/Stars'
 import { Price } from '@/components/ui/Price'
-import { formatMoney } from '@/lib/money'
-import { mediaOf } from '@/lib/media'
-import { ziinaReady } from '@/lib/payments'
+import { cropPosition, mediaOf } from '@/lib/media'
 import { getProductReviews, summarize } from '@/lib/reviews'
 import { whatsappLink } from '@/lib/social'
 import { getProductBySlug, getRelatedProducts, requireStore } from '@/lib/store'
+import { deliveryFacts, trustPoints } from '@/lib/storePromises'
+import { presetOf } from '@/lib/theme'
 import type { Product, Tenant } from '@/payload-types'
 
 type Props = { params: Promise<{ slug: string }> }
@@ -54,6 +55,7 @@ export default async function ProductPage({ params }: Props) {
     url: image.url!,
     alt: image.alt,
     thumb: image.sizes?.thumbnail?.url ?? image.url!,
+    position: cropPosition(image),
   })
   const colorImages = Object.fromEntries(
     colors.flatMap(({ name, image }) => {
@@ -65,6 +67,33 @@ export default async function ProductPage({ params }: Props) {
   const low = typeof product.stock === 'number' && product.stock > 0 && product.stock <= 5
   const ask = whatsappLink(store.whatsappNumber, `Hi! I have a question about ${product.title}.`)
   const details = product.attributes ?? []
+  const buyable = {
+    id: product.id,
+    slug: product.slug ?? slug,
+    title: product.title,
+    price: product.price,
+    was: product.compareAtPrice,
+    image: thumb,
+    stock: product.stock,
+    sizes: (product.sizes ?? []).map((size) => size.value),
+    colors: colors.map(({ name, hex }) => ({ name, hex, image: colorImages[name]?.thumb })),
+  }
+  const viewed = { id: product.id, slug: product.slug ?? slug, title: product.title, price: product.price, was: product.compareAtPrice, image: thumb }
+
+  if (presetOf(store) === 'cinema') {
+    return (
+      <CinemaProduct
+        product={product}
+        store={store}
+        buyable={buyable}
+        images={images.map((image) => galleryImage(image!))}
+        colorImages={colorImages}
+        reviews={reviews}
+        ask={ask}
+        viewed={viewed}
+      />
+    )
+  }
 
   return (
     <div className="container-store pb-10 sm:pt-6">
@@ -116,20 +145,7 @@ export default async function ProductPage({ params }: Props) {
             )}
 
             <div className="mt-7">
-              <AddToCart
-                full
-                product={{
-                  id: product.id,
-                  slug: product.slug ?? slug,
-                  title: product.title,
-                  price: product.price,
-                  was: product.compareAtPrice,
-                  image: thumb,
-                  stock: product.stock,
-                  sizes: (product.sizes ?? []).map((size) => size.value),
-                  colors: colors.map(({ name, hex }) => ({ name, hex, image: colorImages[name]?.thumb })),
-                }}
-              />
+              <AddToCart full product={buyable} />
             </div>
 
             <ul className="mt-7 space-y-3 text-sm">
@@ -198,50 +214,7 @@ export default async function ProductPage({ params }: Props) {
         </div>
       </ProductColorProvider>
 
-      {rating.count > 0 && (
-        <section id="reviews" className="mt-20 scroll-mt-28 border-t border-line pt-12">
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{
-              __html: JSON.stringify({
-                '@context': 'https://schema.org',
-                '@type': 'Product',
-                name: product.title,
-                aggregateRating: {
-                  '@type': 'AggregateRating',
-                  ratingValue: rating.average.toFixed(1),
-                  reviewCount: rating.count,
-                },
-              }).replace(/</g, '\\u003c'),
-            }}
-          />
-          <div className="grid gap-10 lg:grid-cols-[18rem_1fr]">
-            <div className="flex flex-col gap-4">
-              <h2 className="section-title">Reviews</h2>
-              <p className="flex items-baseline gap-3">
-                <span className="font-heading num text-5xl leading-none">{rating.average.toFixed(1)}</span>
-                <span className="text-sm text-muted">out of 5 · {rating.count} review{rating.count === 1 ? '' : 's'}</span>
-              </p>
-              <ul className="flex flex-col gap-2 text-sm">
-                {([5, 4, 3, 2, 1] as const).map((stars) => (
-                  <li key={stars} className="flex items-center gap-3">
-                    <span className="w-14">{stars} star{stars === 1 ? '' : 's'}</span>
-                    <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
-                      <span className="block h-full rounded-full bg-accent" style={{ width: `${(rating.counts[stars] / rating.count) * 100}%` }} />
-                    </span>
-                    <span className="num w-5 text-right">{rating.counts[stars]}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              {reviews.map((review) => (
-                <ReviewCard key={review.id} review={review} showProduct={false} />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+      <ProductReviews title={product.title} reviews={reviews} />
 
       <Suspense
         fallback={
@@ -253,9 +226,7 @@ export default async function ProductPage({ params }: Props) {
       >
         <Related product={product} store={store} />
       </Suspense>
-      <RecentlyViewed
-        current={{ id: product.id, slug: product.slug ?? slug, title: product.title, price: product.price, was: product.compareAtPrice, image: thumb }}
-      />
+      <RecentlyViewed current={viewed} />
     </div>
   )
 }
@@ -269,22 +240,4 @@ async function Related({ product, store }: { product: Product; store: Tenant }) 
       <ProductGrid products={products} store={store} />
     </section>
   )
-}
-
-// Only promises the store actually keeps: payment options and fees follow its settings.
-const trustPoints = (store: Tenant) => [
-  ...(store.codEnabled ? [{ icon: 'cash', label: 'Cash on delivery' }] : []),
-  ...(ziinaReady(store) ? [{ icon: 'shield', label: 'Secure card, Apple Pay and Google Pay' }] : []),
-  { icon: 'truck', label: 'Nationwide delivery' },
-  { icon: 'star', label: 'Checked before dispatch' },
-]
-
-const deliveryFacts = (store: Tenant) => {
-  const money = (amount: number) => formatMoney(amount, store.currency, store.locale ?? undefined)
-  return [
-    store.shippingFee ? `Delivery costs ${money(store.shippingFee)}.` : 'Delivery is free.',
-    ...(store.shippingFee && store.freeShippingThreshold ? [`Orders of ${money(store.freeShippingThreshold)} or more ship free.`] : []),
-    ...(store.codEnabled ? [store.codFee ? `Pay in cash at your door for a ${money(store.codFee)} fee.` : 'Pay in cash at your door, at no extra cost.'] : []),
-    ...(ziinaReady(store) ? ['Or pay online by card, Apple Pay or Google Pay.'] : []),
-  ]
 }

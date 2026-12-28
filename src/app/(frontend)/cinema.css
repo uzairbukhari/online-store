@@ -1,0 +1,874 @@
+/* ---------- Cinema: a film studio's site, for a store ---------- */
+
+body[data-preset='cinema'] {
+  --heading-tracking: -0.03em;
+  --heading-weight: 600;
+  --header-height: 2.3125rem;
+  --gutter: 1.5rem;
+  --rule: color-mix(in srgb, var(--store-fg) 25%, var(--store-bg));
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 639px) {
+  body[data-preset='cinema'] {
+    --header-height: 2.75rem;
+    --gutter: 0.75rem;
+  }
+}
+
+body[data-preset='cinema'] :is(h1, h2) {
+  text-transform: uppercase;
+}
+
+body[data-preset='cinema'] :is(.container-store, .cinema-gutter) {
+  max-width: none;
+  padding-inline: var(--gutter);
+}
+
+/* ---------- Type ---------- */
+
+.cinema-h1,
+.cinema-h2,
+.cinema-label,
+.cinema-caption,
+.cinema-title,
+.cinema-brand,
+.word-link {
+  font-family: var(--store-font-heading);
+  text-transform: uppercase;
+}
+
+.cinema-h1 {
+  text-align: center;
+  font-size: clamp(3.5rem, 7.2vw, 7.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.cinema-h2 {
+  text-wrap: balance;
+  font-size: clamp(2.5rem, 1.9rem + 2.4vw, 4.25rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+body[data-preset='cinema'] .cinema-label {
+  font-size: 1.1875rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+body[data-preset='cinema'] .cinema-caption {
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+
+.cinema-lead-text {
+  text-wrap: pretty;
+  font-size: clamp(2.125rem, 1.6rem + 2vw, 3.75rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.06em;
+}
+
+.word-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.word-link .roll {
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 0.1em;
+}
+
+/* Letters that roll over on hover. The twin waits just below, out of sight. */
+.roll {
+  position: relative;
+  display: inline-block;
+  white-space: pre-wrap;
+}
+
+.roll-slot {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  line-height: 1.2;
+}
+
+.roll-letter {
+  position: relative;
+  display: inline-block;
+  white-space: pre;
+}
+
+.roll-letter::after {
+  content: attr(data-letter);
+  content: attr(data-letter) / '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+}
+
+/* ---------- Header ---------- */
+
+.cinema-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding-inline: var(--gutter);
+}
+
+body[data-preset='cinema'] .site-header .site-header-inner {
+  height: var(--header-height);
+  border: 0;
+}
+
+body[data-preset='cinema'] .site-header {
+  background: var(--store-bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+body[data-preset='cinema'] .nav-word {
+  min-height: var(--header-height);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+body[data-preset='cinema'] .nav-word:hover {
+  opacity: 1;
+}
+
+.cinema-brand {
+  display: flex;
+  min-height: var(--header-height);
+  align-items: center;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 639px) {
+  .cinema-brand {
+    margin-right: auto;
+  }
+}
+
+/* On a full-screen photo there is no bar, only white words. */
+body[data-preset='cinema']:has(.cinema-hero.on-photo) .site-header:not([data-solid='true']),
+body[data-preset='cinema'] .site-header[data-solid='false'] {
+  background: transparent;
+  color: #fff;
+}
+
+body[data-preset='cinema']:has(.cinema-hero, .lead) .announcement {
+  display: none;
+}
+
+body[data-preset='cinema'] .announcement {
+  padding-block: 0.375rem;
+  background: var(--store-bg) !important;
+  color: color-mix(in srgb, var(--store-fg) 65%, var(--store-bg)) !important;
+  font-size: 0.75rem;
+}
+
+/* The chat bubble keeps off the photos, where the credits and titles are. */
+body[data-preset='cinema']:has(.cinema-hero.on-photo) .site-header:not([data-solid='true']) ~ .whatsapp-bubble {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* A piece has its own "Ask about this piece", and the bubble would sit on the buy link. */
+@media (min-width: 640px) {
+  body[data-preset='cinema']:has(.lead) .whatsapp-bubble {
+    display: none;
+  }
+}
+
+/* ---------- Home ---------- */
+
+.cinema-hero {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  min-height: 100svh;
+  overflow: hidden;
+  text-align: center;
+}
+
+.cinema-hero > .relative {
+  grid-row: 2;
+}
+
+.on-photo {
+  background: #000;
+  color: #fff;
+}
+
+#main > .cinema-hero:first-child {
+  margin-top: calc(var(--header-height) * -1);
+}
+
+/* 0.436em is how wide one capital of the narrow heading type runs on average. */
+.cinema-title {
+  --fit: calc(94vw / (var(--letters) * 0.436));
+  text-wrap: balance;
+  padding-inline: 0.05em;
+  font-size: min(var(--fit), 24vw, 34svh);
+  font-weight: 500 !important;
+  line-height: 1.1;
+  letter-spacing: -0.06em !important;
+}
+
+@media (min-width: 640px) {
+  .cinema-title {
+    font-size: min(var(--fit), 12.93vw, 34svh);
+  }
+}
+
+.cinema-hero-below {
+  position: relative;
+  grid-row: 3;
+  padding: 0.75rem 1.25rem 8.5rem;
+}
+
+.cinema-hero-foot {
+  position: absolute;
+  inset: auto 0 0;
+  height: 40%;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.5), transparent);
+}
+
+.cinema-facts {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0 var(--gutter) 1rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.04em;
+}
+
+@media (min-width: 640px) {
+  .cinema-hero-below {
+    padding-bottom: 4rem;
+  }
+
+  .cinema-facts {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 1.5rem;
+    padding-bottom: 0.5rem;
+    font-size: 1rem;
+  }
+
+  .cinema-facts > :first-child {
+    text-align: left;
+  }
+
+  .cinema-facts > :last-child {
+    text-align: right;
+  }
+}
+
+/* A ruler: a short mark every 9px and a long one every 54. */
+.ruler {
+  height: 1.125rem;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--store-fg) 38%, var(--store-bg)) 1px, transparent 1px),
+    linear-gradient(to right, color-mix(in srgb, var(--store-fg) 20%, var(--store-bg)) 1px, transparent 1px);
+  background-repeat: repeat-x;
+  background-position-y: top;
+  background-size:
+    54px 18px,
+    9px 10px;
+}
+
+.ruler-flip {
+  background-position-y: bottom;
+}
+
+.ticker {
+  padding-block: 0.5rem;
+  background: var(--store-bg);
+}
+
+.ticker-track {
+  align-items: center;
+  height: 5.5rem;
+}
+
+.ticker-track > span {
+  flex-shrink: 0;
+  padding-right: 3.5rem;
+  font-family: var(--store-font-heading);
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--store-fg) 70%, var(--store-bg));
+}
+
+.reel {
+  position: relative;
+  color: #fff;
+}
+
+.reel-panel {
+  position: sticky;
+  top: 0;
+  display: block;
+  height: 100vh;
+  height: 100lvh;
+  overflow: hidden;
+  background: #000;
+}
+
+.reel-panel:focus-visible {
+  outline-offset: -6px;
+}
+
+.reel-single {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+/* Runs the length of the panels, so the title inside it can stay put until the last one leaves. */
+.reel-track {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.reel-title {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  height: 100lvh;
+  padding-inline: 0.75rem;
+  text-align: center;
+}
+
+.reel-title > div {
+  max-width: 62rem;
+}
+
+.reel-meta {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.04em;
+}
+
+.reel-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60rem 14rem at 50% 50%, rgb(0 0 0 / 0.45), transparent 75%), linear-gradient(to bottom, rgb(0 0 0 / 0.4), transparent 6rem),
+    rgb(0 0 0 / 0.12);
+}
+
+.cinema-statement {
+  padding: 7rem var(--gutter) 3.5rem;
+}
+
+.services {
+  display: grid;
+  gap: 1.5rem 1rem;
+  margin: 0 var(--gutter) 5rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 0.75rem;
+}
+
+.services ul {
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.services a {
+  display: inline-flex;
+  min-height: 1.8rem;
+  align-items: center;
+}
+
+.cinema-section {
+  padding: 5rem var(--gutter);
+}
+
+.cinema-head {
+  margin-bottom: 2.5rem;
+  text-align: center;
+}
+
+.cinema-split {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.scene-photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 688 / 407;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--store-fg) 6%, var(--store-bg));
+}
+
+@media (min-width: 1024px) {
+  .cinema-statement {
+    padding-top: 12.5rem;
+    padding-bottom: 4rem;
+  }
+
+  .services {
+    grid-template-columns: 1fr minmax(0, 0.76fr) minmax(max-content, 0.22fr);
+    margin-bottom: 7.5rem;
+  }
+
+  .cinema-section {
+    padding-block: 7.5rem;
+  }
+
+  .cinema-split {
+    grid-template-columns: 1fr 1fr;
+    gap: 3.75rem;
+  }
+}
+
+/* ---------- Footer ---------- */
+
+.cinema-footer {
+  margin-top: 2.5rem;
+  overflow: hidden;
+}
+
+.cinema-footer-call {
+  padding: 4.5rem var(--gutter);
+  text-align: center;
+  font-family: var(--store-font-heading);
+  font-size: clamp(2.75rem, 7.2vw, 7.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+}
+
+.cinema-footer-call .roll {
+  border-bottom: 1px solid currentColor;
+}
+
+.cinema-footer-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 5rem var(--gutter) 1rem;
+  font-size: 0.75rem;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--store-fg) 63%, var(--store-bg));
+}
+
+.cinema-footer-foot ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.875rem;
+  color: var(--store-fg);
+}
+
+@media (min-width: 1024px) {
+  .cinema-footer {
+    margin-top: 5rem;
+  }
+
+  .cinema-footer-foot {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, auto) 1fr;
+    padding: 6.5rem var(--gutter) 0.5rem;
+  }
+
+  /* Clear of the chat bubble in the corner. */
+  .cinema-footer-foot > :last-child {
+    padding-right: 5rem;
+    text-align: right;
+  }
+}
+
+/* ---------- Piece ---------- */
+
+.lead {
+  display: flex;
+  flex-direction: column;
+  padding-inline: var(--gutter);
+}
+
+.lead-photo {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  max-height: 72svh;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--store-fg) 6%, var(--store-bg));
+}
+
+.lead-facts {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.625rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  letter-spacing: -0.04em;
+}
+
+.lead-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.lead-facts > div > :first-child {
+  color: color-mix(in srgb, var(--store-fg) 63%, var(--store-bg));
+}
+
+.lead-facts > div > :last-child {
+  text-align: right;
+}
+
+body[data-preset='cinema'] .lead-facts h1 {
+  font: inherit;
+  font-weight: 500;
+  letter-spacing: inherit;
+  text-transform: none;
+}
+
+.overview {
+  display: grid;
+  gap: 3.5rem;
+  padding: 3rem var(--gutter) 3.5rem;
+}
+
+.overview-lead {
+  margin-top: 1rem;
+  max-width: 58rem;
+  font-size: clamp(1.75rem, 1.35rem + 1.7vw, 3rem);
+}
+
+.overview-side {
+  display: grid;
+  align-content: start;
+  gap: 3rem;
+}
+
+.overview-side > :not(#buy) {
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  letter-spacing: -0.04em;
+}
+
+.credits-head {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 0.625rem;
+}
+
+.credits {
+  margin-top: 0.375rem;
+}
+
+.credits > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-block: 0.1875rem;
+}
+
+.credits dt {
+  flex-shrink: 0;
+  color: color-mix(in srgb, var(--store-fg) 63%, var(--store-bg));
+}
+
+.credits dd {
+  text-align: right;
+}
+
+.photo-wall {
+  display: grid;
+  gap: 0.5rem;
+  padding-inline: var(--gutter);
+}
+
+.photo-wall-item {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--store-fg) 6%, var(--store-bg));
+}
+
+/* On phones the sizes are right under the photo, so the link to them has nothing to do. */
+@media (max-width: 639px) {
+  .lead-facts .word-link {
+    display: none;
+  }
+}
+
+/* And the shopper picks a size before reading on. */
+@media (max-width: 1023px) {
+  .overview-side {
+    order: -1;
+  }
+}
+
+@media (min-width: 640px) {
+  .lead-photo {
+    aspect-ratio: auto;
+    height: calc(100svh - var(--header-height) - 2.75rem);
+    min-height: 24rem;
+    max-height: none;
+  }
+
+  .lead-facts {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-top: 0;
+    font-size: 1rem;
+  }
+
+  .lead-facts > div {
+    justify-content: flex-start;
+    gap: 0.25rem;
+  }
+
+  .lead-facts > div > :last-child {
+    text-align: left;
+  }
+
+  .lead-facts .word-link {
+    min-height: 0;
+    font-size: 1.125rem;
+  }
+
+  .photo-wall {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .photo-wall-item:last-child:nth-child(odd):not(:first-child) {
+    grid-column: span 2;
+    aspect-ratio: 16 / 9;
+  }
+
+  .photo-wall[data-count='1'] {
+    grid-template-columns: minmax(0, 43.25rem);
+    justify-content: center;
+  }
+}
+
+@media (min-width: 1024px) {
+  .overview {
+    grid-template-columns: minmax(0, 1fr) 25rem;
+    gap: 3.75rem;
+    padding-top: 7rem;
+  }
+
+  .overview-side > :not(#buy) {
+    font-size: 1.125rem;
+  }
+}
+
+/* ---------- Shop ---------- */
+
+body[data-preset='cinema'] .shop {
+  padding-top: 4rem;
+  padding-inline: 0.75rem;
+}
+
+body[data-preset='cinema'] .shop-toolbar {
+  margin-top: 0.75rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2.5rem;
+}
+
+body[data-preset='cinema'] .shop-tabs {
+  justify-content: safe center;
+  gap: 0.875rem;
+  margin-inline: -0.75rem;
+  padding-inline: 0.75rem;
+}
+
+body[data-preset='cinema'] .shop-toolbar .chip {
+  border: 0;
+  padding: 0;
+  background: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--store-fg) 63%, var(--store-bg));
+}
+
+body[data-preset='cinema'] .shop-toolbar .chip:is(:hover, [aria-pressed='true']) {
+  color: var(--store-fg);
+}
+
+body[data-preset='cinema'] .shop-tabs .chip[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 0.45em;
+}
+
+body[data-preset='cinema'] .shop-toolbar label.chip {
+  padding-right: 1.25rem;
+}
+
+body[data-preset='cinema'] .shop-toolbar label.chip > svg {
+  right: 0;
+}
+
+body[data-preset='cinema'] .shop-count {
+  margin-top: 0;
+  border-top: 0;
+  padding-top: 0;
+}
+
+body[data-preset='cinema'] .shop-count + * {
+  margin-top: 0.5rem;
+}
+
+body[data-preset='cinema'] .product-grid {
+  gap: 1.75rem 0.5rem;
+}
+
+body[data-preset='cinema'] .card-media img {
+  object-position: 50% 12%;
+}
+
+body[data-preset='cinema'] .card-body {
+  margin-top: 0.625rem;
+}
+
+body[data-preset='cinema'] .card-body > div {
+  color: color-mix(in srgb, var(--store-fg) 63%, var(--store-bg));
+}
+
+@media (min-width: 640px) {
+  body[data-preset='cinema'] .shop {
+    padding-top: 6.5rem;
+    padding-inline: 1rem;
+  }
+
+  body[data-preset='cinema'] .product-grid {
+    gap: 2rem 1rem;
+  }
+
+  /* Name on the left, price on the right, on one line. */
+  body[data-preset='cinema'] .card-body {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  body[data-preset='cinema'] .card-body > div {
+    flex-shrink: 0;
+  }
+
+  body[data-preset='cinema'] .product-grid-wide .card-media {
+    aspect-ratio: 688 / 407;
+  }
+}
+
+/* ---------- Buttons, fields, questions ---------- */
+
+body[data-preset='cinema'] :is(.btn, .btn-outline) {
+  font-family: var(--store-font-heading);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+body[data-preset='cinema'] :is(.btn, .btn-outline):not(:disabled):hover {
+  transform: none;
+  box-shadow: none;
+}
+
+body[data-preset='cinema'] .btn:not(:disabled):hover {
+  opacity: 0.85;
+}
+
+body[data-preset='cinema'] .input {
+  border-width: 0 0 1px;
+  border-color: var(--rule);
+  background: transparent;
+  padding-inline: 0;
+  --tw-ring-shadow: none;
+}
+
+body[data-preset='cinema'] .input:focus {
+  border-color: var(--store-fg);
+}
+
+body[data-preset='cinema'] .input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+body[data-preset='cinema'] :is(.badge, .badge-sale) {
+  border-radius: 0;
+}
+
+body[data-preset='cinema'] .accordion > summary {
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+/* A plus that turns into a minus. */
+body[data-preset='cinema'] .accordion > summary::after {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 0;
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat;
+  transform: none;
+  transition: background-size 0.22s;
+}
+
+body[data-preset='cinema'] .accordion[open] > summary::after {
+  background-size:
+    100% 1px,
+    1px 0;
+  transform: none;
+}
+
+body[data-preset='cinema'] .bg-tint {
+  background: var(--store-bg);
+}
+
+body[data-preset='cinema'] :is(.grain::after, .glow) {
+  display: none;
+}

@@ -9,6 +9,7 @@ import { formatMoney } from '@/lib/money'
 import { getCatalogFacts, getCategories, getProducts } from '@/lib/store'
 import { presetOf } from '@/lib/theme'
 import type { Category, Page, Tenant } from '@/payload-types'
+import { cinemaBlock } from './cinema/CinemaBlock'
 import { FeatureIcon } from './FeatureIcon'
 import { ProductGrid } from './shop/ProductCard'
 import { ReviewCard } from './ReviewCard'
@@ -23,7 +24,12 @@ import { fillTokens, Prose, storeTokens } from './Prose'
 type Block = NonNullable<Page['layout']>[number]
 
 async function BlockView({ block, store }: { block: Block; store: Tenant }) {
-  const studio = presetOf(store) === 'studio'
+  const preset = presetOf(store)
+  const studio = preset === 'studio'
+  if (preset === 'cinema') {
+    const view = await cinemaBlock(block, store)
+    if (view !== undefined) return view
+  }
   switch (block.blockType) {
     case 'hero': {
       if (studio && block.layout !== 'split') return <StudioHero block={block} store={store} />

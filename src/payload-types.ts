@@ -241,7 +241,7 @@ export interface Tenant {
         id?: string | null;
       }[]
     | null;
-  preset?: ('aurora' | 'noir' | 'studio' | 'editorial' | 'classic') | null;
+  preset?: ('aurora' | 'noir' | 'studio' | 'cinema' | 'editorial' | 'classic') | null;
   primaryColor?: string | null;
   accentColor?: string | null;
   backgroundColor?: string | null;
@@ -264,6 +264,7 @@ export interface Tenant {
         | 'Bodoni Moda'
         | 'Cormorant Garamond'
         | 'Switzer'
+        | 'Antonio'
       )
     | null;
   bodyFont?:
@@ -284,6 +285,7 @@ export interface Tenant {
         | 'Bodoni Moda'
         | 'Cormorant Garamond'
         | 'Switzer'
+        | 'Antonio'
       )
     | null;
   radius?: ('none' | 'sm' | 'md' | 'lg' | 'full') | null;
@@ -300,7 +302,7 @@ export interface Tenant {
    */
   openingAnimation?: boolean | null;
   /**
-   * Large line above the footer button. Leave empty for the standard one.
+   * Large line in the footer. Leave empty for the standard one.
    */
   footerHeading?: string | null;
   /**

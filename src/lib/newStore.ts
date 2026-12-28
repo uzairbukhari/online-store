@@ -1,5 +1,5 @@
 import { slugify } from '@/hooks/slugify'
-import { DEFAULT_PRESET, PRESETS, type PresetName } from './theme'
+import { DEFAULT_PRESET, hasOwnLayout, PRESETS, type PresetName } from './theme'
 
 // Where a store sells decides its currency, number format and phone code, so one choice fills them all.
 export const COUNTRIES = {
@@ -74,7 +74,7 @@ export const newStoreData = (input: NewStoreInput) => {
   const { currency, locale } = COUNTRIES[input.country]
   const preset = PRESETS[input.preset]
   const palette = input.palette === null ? null : preset.palettes[input.palette]
-  const studio = input.preset === 'studio'
+  const ownLayout = hasOwnLayout(input.preset)
   const colors = palette
     ? { primaryColor: palette.primaryColor, accentColor: palette.accentColor, backgroundColor: palette.backgroundColor, textColor: palette.textColor }
     : {}
@@ -101,8 +101,8 @@ export const newStoreData = (input: NewStoreInput) => {
         ctaHref: '/products',
         align: 'left' as const,
       },
-      ...(input.categories.length ? [{ blockType: 'categoryList' as const, heading: 'Shop by category', layout: studio ? ('list' as const) : ('tiles' as const) }] : []),
-      { blockType: 'productGrid' as const, heading: 'New in', layout: studio ? ('carousel' as const) : ('grid' as const), featuredOnly: false, limit: 8, columns: '4' as const },
+      ...(input.categories.length ? [{ blockType: 'categoryList' as const, heading: 'Shop by category', layout: ownLayout ? ('list' as const) : ('tiles' as const) }] : []),
+      { blockType: 'productGrid' as const, heading: 'New in', layout: ownLayout ? ('carousel' as const) : ('grid' as const), featuredOnly: false, limit: 8, columns: '4' as const },
     ],
   }
 }
