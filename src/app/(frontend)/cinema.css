@@ -388,8 +388,8 @@ body[data-preset='cinema']:has(.cinema-hero.on-photo) .site-header:not([data-sol
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(60rem 14rem at 50% 50%, rgb(0 0 0 / 0.45), transparent 75%), linear-gradient(to bottom, rgb(0 0 0 / 0.4), transparent 6rem),
-    rgb(0 0 0 / 0.12);
+    radial-gradient(85% 80% at 50% 50%, rgb(0 0 0 / 0.4), transparent), linear-gradient(to bottom, rgb(0 0 0 / 0.4), transparent 6rem),
+    rgb(0 0 0 / 0.16);
 }
 
 .cinema-statement {
