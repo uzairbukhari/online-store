@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Icon, Sheet } from '../ui/Sheet'
 import { useProductColor } from './ProductColor'
 
-type GalleryImage = { id: number; url: string; alt: string; thumb: string }
+export type GalleryImage = { id: number; url: string; alt: string; thumb: string; position?: string }
 
 type Props = {
   title: string
@@ -142,7 +142,7 @@ function Arrow({ side, onClick }: { side: 'left' | 'right'; onClick: () => void 
 }
 
 // One photo at a time, whole. Click to zoom to the point under the cursor.
-function Lightbox({ images, start, onClose }: { images: GalleryImage[]; start: number; onClose: () => void }) {
+export function Lightbox({ images, start, onClose }: { images: GalleryImage[]; start: number; onClose: () => void }) {
   const [index, setIndex] = useState(start)
   const [origin, setOrigin] = useState<string | null>(null)
   const image = images[index]

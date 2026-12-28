@@ -1,15 +1,17 @@
 'use client'
 
+import type { ReactNode } from 'react'
+
 import { Icon } from '../ui/Sheet'
 import { useCart } from './CartProvider'
 
-// `label` swaps the icon for a word and a count, for headers that are all text.
-export function CartLink({ label }: { label?: string }) {
+// `label` swaps the icon for a word and a count, for headers that are all text. `children` draws that word another way.
+export function CartLink({ label, children }: { label?: string; children?: ReactNode }) {
   const { count, ready, open } = useCart()
   if (label) {
     return (
       <button type="button" onClick={open} className="nav-word" aria-label={`${label}, ${count} ${count === 1 ? 'item' : 'items'}`} aria-haspopup="dialog">
-        {label}
+        {children ?? label}
         {ready && count > 0 && (
           <span key={count} className="pop num ml-1 inline-block">
             ({count})

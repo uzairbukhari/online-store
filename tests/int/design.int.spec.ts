@@ -1,7 +1,9 @@
 import type { Payload } from 'payload'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { titleLength } from '@/components/cinema/CinemaHero'
 import { splitTitle } from '@/components/studio/StudioHero'
+import { leadSentence } from '@/lib/leadSentence'
 import { cropPosition } from '@/lib/media'
 import { safeHref, safeUrl, socialLinks, whatsappDigits, whatsappLink } from '@/lib/social'
 import { canEditStore, safePreviewPath } from '@/lib/tenant'
@@ -27,6 +29,27 @@ describe('theme', () => {
     const attrs = themeAttrs({ preset: 'noir', ...PRESETS.noir.values })
     expect(attrs).toMatchObject({ 'data-preset': 'noir', 'data-surface': 'glass', 'data-scheme': 'dark' })
     expect(themeStyle(PRESETS.noir.values)).toMatchObject({ colorScheme: 'dark', '--store-bg': '#0d0c0f' })
+  })
+})
+
+describe('cinema look', () => {
+  it('sizes a title by its longest line', () => {
+    expect(titleLength('Hi')).toBe(6)
+    expect(titleLength('Libaas by Emaan')).toBe(15)
+    // Longer titles break into two lines, so about half the letters have to fit.
+    expect(titleLength('Made for long summer evenings')).toBe(18)
+    expect(titleLength('Extraordinarilylongword ab')).toBe(23)
+  })
+
+  it('opens a description with its first sentence', () => {
+    expect(leadSentence('A deep wine maxi. Full sleeves.\n\nFor Eid.')).toEqual({ lead: 'A deep wine maxi.', rest: ['Full sleeves.', 'For Eid.'] })
+    expect(leadSentence('Comes with 5.5 m of fabric')).toEqual({ lead: 'Comes with 5.5 m of fabric', rest: [] })
+    expect(leadSentence(null)).toEqual({ lead: null, rest: [] })
+  })
+
+  it('leaves an opening that is too long to read large with the rest', () => {
+    const long = `${'word '.repeat(60)}end.`
+    expect(leadSentence(long)).toEqual({ lead: null, rest: [long] })
   })
 })
 

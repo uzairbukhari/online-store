@@ -62,10 +62,11 @@ export default async function ProductsPage({ searchParams }: Props) {
   }
 
   const title = active?.title ?? (search ? 'Search results' : 'Shop all')
+  const cinema = presetOf(store) === 'cinema'
   const banner = presetOf(store) === 'studio' && !search ? await bannerPhoto(store.id, active) : null
 
   return (
-    <div className="container-store py-8 sm:py-12">
+    <div className="shop container-store py-8 sm:py-12">
       {banner?.url ? (
         <div className="studio-banner mb-8">
           <Image
@@ -83,7 +84,7 @@ export default async function ProductsPage({ searchParams }: Props) {
         </div>
       ) : (
         <>
-          <h1 className="text-[clamp(2.25rem,1.4rem+4vw,4.5rem)] leading-none">{title}</h1>
+          <h1 className={cinema ? 'cinema-h1' : 'text-[clamp(2.25rem,1.4rem+4vw,4.5rem)] leading-none'}>{title}</h1>
           {active?.description && <p className="mt-4 max-w-2xl text-muted">{active.description}</p>}
         </>
       )}
@@ -98,7 +99,7 @@ export default async function ProductsPage({ searchParams }: Props) {
         total={result.totalDocs}
       >
         {result.docs.length ? (
-          <ProductGrid products={result.docs} store={store} eager={4} />
+          <ProductGrid products={result.docs} store={store} columns={cinema ? '3' : undefined} eager={4} />
         ) : (
           <div className="py-16 text-center">
             <p className="font-heading text-2xl">{search || countFilters(filters) ? 'Nothing matches that yet' : 'New pieces are on their way'}</p>

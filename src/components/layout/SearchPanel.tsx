@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { useStore } from '../StoreContext'
 import { Price } from '../ui/Price'
@@ -18,7 +18,7 @@ type Result = {
 const MAX_RECENT = 5
 
 // `label` swaps the icon for a word, for headers that are all text.
-export function SearchPanel({ categories, label }: { categories: { title: string; slug?: string | null }[]; label?: string }) {
+export function SearchPanel({ categories, label }: { categories: { title: string; slug?: string | null }[]; label?: ReactNode }) {
   const { slug, currency, locale } = useStore()
   const router = useRouter()
   const [open, setOpen] = useState(false)

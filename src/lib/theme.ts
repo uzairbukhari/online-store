@@ -19,6 +19,7 @@ export const FONTS = [
   'Bodoni Moda',
   'Cormorant Garamond',
   'Switzer',
+  'Antonio',
 ] as const
 
 // Fonts that Google does not carry come from Fontshare instead.
@@ -163,6 +164,30 @@ export const PRESETS = {
       { name: 'Ivory', primaryColor: '#111111', accentColor: '#111111', backgroundColor: '#f4f1ea', textColor: '#111111' },
     ],
   },
+  cinema: {
+    label: 'Cinema',
+    description: 'Film studio feel: full-screen pieces that stack as you scroll, tall narrow capitals',
+    values: {
+      primaryColor: '#ffffff',
+      accentColor: '#ffffff',
+      backgroundColor: '#0a0a0a',
+      textColor: '#ffffff',
+      headingFont: 'Antonio',
+      bodyFont: 'Inter',
+      radius: 'none',
+      surface: 'solid',
+      headerStyle: 'minimal',
+      buttonStyle: 'solid',
+      cardStyle: 'minimal',
+      motion: 'rich',
+    },
+    palettes: [
+      { name: 'Black', primaryColor: '#ffffff', accentColor: '#ffffff', backgroundColor: '#0a0a0a', textColor: '#ffffff' },
+      { name: 'Amber', primaryColor: '#f2b155', accentColor: '#f2b155', backgroundColor: '#0f0b07', textColor: '#fbf3e6' },
+      { name: 'Midnight', primaryColor: '#ffffff', accentColor: '#9db8dd', backgroundColor: '#090d15', textColor: '#f3f6fb' },
+      { name: 'Daylight', primaryColor: '#111111', accentColor: '#111111', backgroundColor: '#f6f4ef', textColor: '#111111' },
+    ],
+  },
   editorial: {
     label: 'Editorial',
     description: 'Bold oversized type, hairlines, high contrast',
@@ -235,6 +260,9 @@ export type ThemeInput = Partial<Record<keyof ThemeValues | 'preset', unknown>>
 
 // Holds the preset picked in Live Preview until the store is saved.
 export const PREVIEW_PRESET_COOKIE = 'preview-preset'
+
+// Looks with their own header, footer and sections rather than a restyle of the shared ones.
+export const hasOwnLayout = (preset: PresetName) => preset === 'studio' || preset === 'cinema'
 
 export const presetOf = (theme: ThemeInput): PresetName => pick(theme.preset, PRESETS, 'classic')
 

@@ -2,6 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 import { mediaOf } from '@/lib/media'
+import { presetOf } from '@/lib/theme'
 import type { Product, Tenant } from '@/payload-types'
 import { isOnSale, Price } from '../ui/Price'
 import { QuickAdd } from './QuickAdd'
@@ -23,6 +24,7 @@ export function ProductCard({ product, store, eager = false }: { product: Produc
   const colors = product.colors ?? []
   const swatches = colors.filter((color) => color.hex)
   const href = `/products/${product.slug}`
+  const cinema = presetOf(store) === 'cinema'
 
   return (
     <article className="card group relative">
@@ -78,7 +80,7 @@ export function ProductCard({ product, store, eager = false }: { product: Produc
         )}
       </div>
       <div className="card-body mt-3.5 space-y-1">
-        <h3 className="!font-body text-[0.9375rem] !font-medium leading-snug !tracking-normal">
+        <h3 className={cinema ? 'cinema-caption' : '!font-body text-[0.9375rem] !font-medium leading-snug !tracking-normal'}>
           <Link href={href} className="line-clamp-2 transition group-hover:text-accent-ink">
             {product.title}
           </Link>
@@ -106,7 +108,7 @@ export function ProductCard({ product, store, eager = false }: { product: Produc
 
 function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-bg px-2.5 py-1 text-[11px] font-semibold text-fg shadow-sm sm:left-3 sm:top-3">
+    <span className="badge pointer-events-none absolute left-2 top-2 rounded-full bg-bg px-2.5 py-1 text-[11px] font-semibold text-fg shadow-sm sm:left-3 sm:top-3">
       {children}
     </span>
   )
@@ -120,12 +122,14 @@ type GridProps = {
   columns?: string | null
   // How many cards are on screen at once when the page opens; their photos load first.
   eager?: number
+  // Landscape photos, for looks that show a few pieces large.
+  wide?: boolean
 }
 
-export function ProductGrid({ products, store, columns = '4', eager = 0 }: GridProps) {
+export function ProductGrid({ products, store, columns = '4', eager = 0, wide = false }: GridProps) {
   if (!products.length) return <p className="py-12 text-center text-muted">No products yet.</p>
   return (
-    <div className={`grid grid-cols-2 gap-x-3 gap-y-9 sm:gap-x-6 sm:gap-y-12 ${COLUMNS[columns ?? '4'] ?? COLUMNS['4']}`}>
+    <div className={`product-grid grid grid-cols-2 gap-x-3 gap-y-9 sm:gap-x-6 sm:gap-y-12 ${COLUMNS[columns ?? '4'] ?? COLUMNS['4']} ${wide ? 'product-grid-wide' : ''}`}>
       {products.map((product, index) => (
         <ProductCard key={product.id} product={product} store={store} eager={index < eager} />
       ))}

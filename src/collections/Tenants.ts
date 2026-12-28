@@ -13,7 +13,9 @@ import {
   FONT_OPTIONS,
   HEADER_OPTIONS,
   MOTION_OPTIONS,
+  hasOwnLayout,
   PRESET_OPTIONS,
+  presetOf,
   SURFACE_OPTIONS,
 } from '@/lib/theme'
 
@@ -240,19 +242,22 @@ export const Tenants: CollectionConfig = {
             },
             {
               type: 'collapsible',
-              label: 'Studio look',
-              admin: { condition: (data) => data?.preset === 'studio' },
+              label: 'Home page and footer',
+              admin: { condition: (data) => hasOwnLayout(presetOf(data ?? {})) },
               fields: [
                 {
                   name: 'openingAnimation',
                   type: 'checkbox',
                   defaultValue: true,
-                  admin: { description: 'Shows the store name for a second when a shopper first opens the home page.' },
+                  admin: {
+                    condition: (data) => data?.preset === 'studio',
+                    description: 'Shows the store name for a second when a shopper first opens the home page.',
+                  },
                 },
                 {
                   name: 'footerHeading',
                   type: 'text',
-                  admin: { description: 'Large line above the footer button. Leave empty for the standard one.' },
+                  admin: { description: 'Large line in the footer. Leave empty for the standard one.' },
                 },
               ],
             },

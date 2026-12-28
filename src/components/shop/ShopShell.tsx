@@ -74,8 +74,8 @@ export function ShopShell({ categories, category, search, sort, filters, facets,
 
   return (
     <>
-      <div className="mt-6 flex flex-col gap-4 sm:mt-8 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
-        <div ref={strip} className="no-scrollbar relative -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0" role="group" aria-label="Category">
+      <div className="shop-toolbar mt-6 flex flex-col gap-4 sm:mt-8 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+        <div ref={strip} className="shop-tabs no-scrollbar relative -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0" role="group" aria-label="Category">
           {tabs.map((tab) => (
             <button
               key={tab.slug ?? 'all'}
@@ -95,7 +95,7 @@ export function ShopShell({ categories, category, search, sort, filters, facets,
             </button>
           ))}
         </div>
-        <div className="flex shrink-0 items-center justify-between gap-2">
+        <div className="shop-tools flex shrink-0 items-center justify-between gap-2">
           <button type="button" className="chip" onClick={() => setOpen(true)} aria-haspopup="dialog">
             <Icon name="filter" size={18} />
             Filters
@@ -119,7 +119,7 @@ export function ShopShell({ categories, category, search, sort, filters, facets,
         </div>
       </div>
 
-      <div className="mt-5 flex min-h-10 flex-wrap items-center gap-2 border-t border-line pt-4 text-sm">
+      <div className="shop-count mt-5 flex min-h-10 flex-wrap items-center gap-2 border-t border-line pt-4 text-sm">
         <p className="num mr-2 text-muted" aria-live="polite">
           {total} {total === 1 ? 'piece' : 'pieces'}
         </p>

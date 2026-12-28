@@ -9,6 +9,7 @@ import * as migration_20261105_083000_home_hero_text from './20261105_083000_hom
 import * as migration_20261213_105634_reviews from './20261213_105634_reviews';
 import * as migration_20261223_114326_studio_theme from './20261223_114326_studio_theme';
 import * as migration_20261223_133343_category_picks from './20261223_133343_category_picks';
+import * as migration_20261228_071208_cinema_theme from './20261228_071208_cinema_theme';
 
 export const migrations = [
   {
@@ -64,6 +65,11 @@ export const migrations = [
   {
     up: migration_20261223_133343_category_picks.up,
     down: migration_20261223_133343_category_picks.down,
-    name: '20261223_133343_category_picks'
+    name: '20261223_133343_category_picks',
+  },
+  {
+    up: migration_20261228_071208_cinema_theme.up,
+    down: migration_20261228_071208_cinema_theme.down,
+    name: '20261228_071208_cinema_theme'
   },
 ];
